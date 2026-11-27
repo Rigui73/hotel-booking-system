@@ -1,20 +1,34 @@
 package RoomServDev.model;
 
+import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "hoteles")
 public class Hotel {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_hotel")
     private int idHotel;
+
+    @Column(name = "nombre", nullable = false, unique = true, length = 100)
     private String nombre;
+
+    @Column(name = "direccion", nullable = false, length = 200)
     private String direccion;
+
+    @Column(name = "ciudad", nullable = false, length = 100)
     private String ciudad;
+
+    @Column(name = "telefono", nullable = false)
     private int telefono;
 
-    private List<Habitacion> habitaciones;
+    @OneToMany(mappedBy = "hotel", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private List<Habitacion> habitaciones = new ArrayList<>();
 
     public Hotel() {
-        this.habitaciones = new ArrayList<>();
     }
 
     public int getIdHotel() {
@@ -57,26 +71,28 @@ public class Hotel {
         this.telefono = telefono;
     }
 
-    // getter para obtener la lista de habitaciones de un hotel
     public List<Habitacion> getHabitaciones() {
         return habitaciones;
     }
 
-    // setter para meter habitaciones a un hotel
+    public void setHabitaciones(List<Habitacion> habitaciones) {
+        this.habitaciones = habitaciones;
+    }
 
+    // Mantiene sincronizados ambos lados de la relación bidireccional
     public void anadirHabitacion(Habitacion habitacion) {
         this.habitaciones.add(habitacion);
+        habitacion.setHotel(this);
     }
 
     @Override
     public String toString() {
         return "Hotel{" +
-                "idHotel=" + idHotel + '\'' +
-                "nombre='" + nombre + '\'' +
-                ",direccion='" + direccion + '\'' +
-                ",ciudad='" + ciudad + '\'' +
-                ",telefono=" + telefono +
+                "idHotel=" + idHotel +
+                ", nombre='" + nombre + '\'' +
+                ", direccion='" + direccion + '\'' +
+                ", ciudad='" + ciudad + '\'' +
+                ", telefono=" + telefono +
                 '}';
     }
-
 }

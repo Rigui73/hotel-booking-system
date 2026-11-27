@@ -10,13 +10,13 @@ import RoomServDev.persistence.dao.HabitacionDAO;
 import RoomServDev.persistence.dao.ReservaDAO;
 import RoomServDev.view.VistaHabitaciones;
 
+import java.math.BigDecimal;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ControladorHabitaciones {
 
-    // Las habitaciones se guardan dentro de cada Hotel
     private final HabitacionDAO habitacionDAO;
     private final ReservaDAO reservaDAO;
 
@@ -28,7 +28,7 @@ public class ControladorHabitaciones {
     // ********* Crear (uno por tipo, cada tipo tiene atributos distintos) *********
 
     public void crearHabitacionSimple(Hotel hotel, int numHabitacion, int capacidad, double precioNoche,
-                                      boolean disponible, String medidaCama, boolean tieneEscritorio) throws SQLException {
+                                      boolean disponible, String medidaCama, boolean tieneEscritorio) {
         validarDatos(hotel, numHabitacion, capacidad, precioNoche);
 
         Simple simple = new Simple(numHabitacion, capacidad, precioNoche, "Simple", medidaCama, tieneEscritorio);
@@ -38,7 +38,7 @@ public class ControladorHabitaciones {
 
     public void crearHabitacionDoble(Hotel hotel, int numHabitacion, int capacidad, double precioNoche,
                                      boolean disponible, String tipoCama, boolean supletoria,
-                                     double suplementoSupletoria, boolean balcon) throws SQLException {
+                                     double suplementoSupletoria, boolean balcon) {
         validarDatos(hotel, numHabitacion, capacidad, precioNoche);
         if (supletoria && suplementoSupletoria < 0) {
             throw new IllegalArgumentException("El suplemento de la supletoria no puede ser negativo.");
@@ -53,7 +53,7 @@ public class ControladorHabitaciones {
 
     public void crearHabitacionSuite(Hotel hotel, int numHabitacion, int capacidad, double precioNoche,
                                      boolean disponible, int numAmbientes, boolean jacuzzi,
-                                     boolean incluyeSpa, boolean incluyeTerraza, String otrosServicios) throws SQLException {
+                                     boolean incluyeSpa, boolean incluyeTerraza, String otrosServicios) {
         validarDatos(hotel, numHabitacion, capacidad, precioNoche);
         if (numAmbientes <= 0) {
             throw new IllegalArgumentException("Una suite debe tener al menos un ambiente.");
@@ -65,23 +65,24 @@ public class ControladorHabitaciones {
         habitacionDAO.insertar(suite, hotel.getIdHotel());
     }
 
-    public void guardarHabitacion(Hotel hotel, Habitacion habitacion) throws SQLException {
-        if (habitacion == null){
+    public void guardarHabitacion(Hotel hotel, Habitacion habitacion) {
+        if (habitacion == null) {
             throw new IllegalArgumentException("No se ha indicado la habitación.");
         }
-        validarDatos(hotel, habitacion.getNumHabitacion(), habitacion.getCapacidad(), habitacion.getPrecioNoche());
+        double precio = (habitacion.getPrecioNoche() != null) ? habitacion.getPrecioNoche().doubleValue() : 0;
+        validarDatos(hotel, habitacion.getNumHabitacion(), habitacion.getCapacidad(), precio);
         habitacionDAO.insertar(habitacion, hotel.getIdHotel());
     }
 
     // ********* Consultar *********
 
-    public List<Habitacion> listarHabitaciones(Hotel hotel) throws SQLException {
+    public List<Habitacion> listarHabitaciones(Hotel hotel) {
         if (hotel == null) return new ArrayList<>();
         return List.copyOf(habitacionDAO.obtenerPorHotel(hotel.getIdHotel()));
     }
 
     // tipo: 1 = Simple, 2 = Doble, 3 = Suite (igual que el menú de la vista)
-    public List<Habitacion> listarHabitacionesPorTipo(Hotel hotel, int tipo) throws SQLException {
+    public List<Habitacion> listarHabitacionesPorTipo(Hotel hotel, int tipo) {
         List<Habitacion> resultado = new ArrayList<>();
         if (hotel == null) return resultado;
 
@@ -95,18 +96,18 @@ public class ControladorHabitaciones {
         return resultado;
     }
 
-    public List<Habitacion> listarHabitacionesDisponibles(Hotel hotel) throws SQLException {
+    public List<Habitacion> listarHabitacionesDisponibles(Hotel hotel) {
         List<Habitacion> disponibles = new ArrayList<>();
         if (hotel == null) return disponibles;
-        for (Habitacion habitacion : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())){
-            if (habitacion.isDisponible()){
+        for (Habitacion habitacion : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
+            if (habitacion.isDisponible()) {
                 disponibles.add(habitacion);
             }
         }
-        return  disponibles;
+        return disponibles;
     }
 
-    public Habitacion buscarHabitacion(Hotel hotel, int numHabitacion) throws SQLException {
+    public Habitacion buscarHabitacion(Hotel hotel, int numHabitacion) {
         if (hotel == null) return null;
         for (Habitacion h : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
             if (h.getNumHabitacion() == numHabitacion) return h;
@@ -117,18 +118,18 @@ public class ControladorHabitaciones {
     // ********* Editar (atributos comunes a todos los tipos) *********
 
     public void editarHabitacion(Hotel hotel, int numHabitacion, int capacidad,
-                                 double precioNoche, boolean disponible) throws SQLException {
+                                 double precioNoche, boolean disponible) {
         Habitacion h = buscarHabitacionObligatoria(hotel, numHabitacion);
         if (capacidad <= 0 || precioNoche <= 0) {
             throw new IllegalArgumentException("La capacidad y el precio deben ser mayores que 0.");
         }
         h.setCapacidad(capacidad);
-        h.setPrecioNoche(precioNoche);
+        h.setPrecioNoche(BigDecimal.valueOf(precioNoche));
         h.setDisponible(disponible);
         habitacionDAO.actualizar(h);
     }
 
-    public void cambiarDisponibilidad(Hotel hotel, int numHabitacion, boolean disponible) throws SQLException {
+    public void cambiarDisponibilidad(Hotel hotel, int numHabitacion, boolean disponible) {
         Habitacion habitacion = buscarHabitacionObligatoria(hotel, numHabitacion);
         habitacion.setDisponible(disponible);
         habitacionDAO.actualizar(habitacion);
@@ -203,7 +204,7 @@ public class ControladorHabitaciones {
         }
     }
 
-    private Hotel seleccionarHotel(VistaHabitaciones vista, ControladorHoteles controladorHoteles) throws SQLException {
+    private Hotel seleccionarHotel(VistaHabitaciones vista, ControladorHoteles controladorHoteles) {
         Hotel hotel = controladorHoteles.buscarHotel(vista.pedirNombreHotel());
         if (hotel == null) vista.mostrarError("No existe ningún hotel con ese nombre.");
         return hotel;
@@ -211,7 +212,7 @@ public class ControladorHabitaciones {
 
     // ********* Auxiliares (privados) *********
 
-    private Habitacion buscarHabitacionObligatoria(Hotel hotel, int numHabitacion) throws SQLException {
+    private Habitacion buscarHabitacionObligatoria(Hotel hotel, int numHabitacion) {
         if (hotel == null) throw new IllegalArgumentException("No se ha seleccionado ningún hotel.");
         Habitacion h = buscarHabitacion(hotel, numHabitacion);
         if (h == null) {
@@ -232,7 +233,7 @@ public class ControladorHabitaciones {
         return false;
     }
 
-    private void validarDatos(Hotel hotel, int numHabitacion, int capacidad, double precioNoche) throws SQLException{
+    private void validarDatos(Hotel hotel, int numHabitacion, int capacidad, double precioNoche) {
         if (hotel == null || hotel.getIdHotel() <= 0) {
             throw new IllegalArgumentException("No se ha seleccionado ningún hotel.");
         }

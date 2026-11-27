@@ -1,39 +1,42 @@
 package RoomServDev.model;
 
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = "habitaciones_simple")
+@PrimaryKeyJoinColumn(name = "id_habitacion")
 public class Simple extends Habitacion {
 
-    //*********Atributos específicos de Simple*********
-
+    @Column(name = "medida_cama", nullable = false, length = 20)
     private String medidaCama;
+
+    @Column(name = "tiene_escritorio", nullable = false)
     private boolean tieneEscritorio;
 
-    //*********Constructor*********
+    public Simple() {
+    }
 
     public Simple(int numHabitacion, int capacidad, double precioNoche,
                   String categoria, String medidaCama, boolean tieneEscritorio) {
-
-        //*********Invocamos constructor padre*********
-
-        super(numHabitacion,capacidad,precioNoche,categoria,true);
-
-        //inicializamos atributos propios
+        super(numHabitacion, capacidad, BigDecimal.valueOf(precioNoche), categoria, true, null);
         this.medidaCama = medidaCama;
         this.tieneEscritorio = tieneEscritorio;
     }
 
-    // ********* GETTERS y SETTERS específicos de Simple *********
-
-    public String getMedidaCama(){
+    public String getMedidaCama() {
         return medidaCama;
     }
 
-    public void setMedidaCama(String medidaCama){
+    public void setMedidaCama(String medidaCama) {
         this.medidaCama = medidaCama;
     }
-    public boolean isTieneEscritorio(){
+
+    public boolean isTieneEscritorio() {
         return tieneEscritorio;
     }
-    public void setTieneEscritorio(boolean tieneEscritorio){
+
+    public void setTieneEscritorio(boolean tieneEscritorio) {
         this.tieneEscritorio = tieneEscritorio;
     }
 }

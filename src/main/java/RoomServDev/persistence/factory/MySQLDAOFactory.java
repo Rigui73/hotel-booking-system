@@ -5,8 +5,8 @@ import RoomServDev.persistence.dao.HabitacionDAO;
 import RoomServDev.persistence.dao.HotelDAO;
 import RoomServDev.persistence.dao.ReservaDAO;
 import RoomServDev.persistence.dao.mysql.ClienteDAOImpl;
-import RoomServDev.persistence.dao.mysql.HabitacionDAOImpl;
-import RoomServDev.persistence.dao.mysql.HotelDAOImpl;
+import RoomServDev.persistence.dao.HabitacionDAOImpl;
+import RoomServDev.persistence.dao.HotelDAOImpl;
 import RoomServDev.persistence.dao.mysql.ReservaDAOImpl;
 
 public class MySQLDAOFactory extends DAOFactory {

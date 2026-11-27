@@ -1,25 +1,35 @@
 package RoomServDev.model;
 
-public class Suite extends Habitacion{
+import jakarta.persistence.*;
+import java.math.BigDecimal;
 
-    //*********Atributos específicos de Suite*********
+@Entity
+@Table(name = "habitaciones_suite")
+@PrimaryKeyJoinColumn(name = "id_habitacion")
+public class Suite extends Habitacion {
 
+    @Column(name = "num_ambientes", nullable = false)
     private int numAmbientes;
+
+    @Column(name = "jacuzzi", nullable = false)
     private boolean jacuzzi;
+
+    @Column(name = "incluye_spa", nullable = false)
     private boolean incluyeSpa;
+
+    @Column(name = "incluye_terraza", nullable = false)
     private boolean incluyeTerraza;
+
+    @Column(name = "otros_servicios", length = 255)
     private String otrosServs;
 
-    //*********Constructor*********
+    public Suite() {
+    }
 
     public Suite(int numHabitacion, int capacidad, double precioNoche, String categoria,
                  int numAmbientes, boolean jacuzzi, boolean incluyeSpa,
-                 boolean incluyeTerraza, String otrosServs){
-
-        //*********Invocamos constructor padre*********
-
-        super(numHabitacion, capacidad, precioNoche, categoria, true);
-
+                 boolean incluyeTerraza, String otrosServs) {
+        super(numHabitacion, capacidad, BigDecimal.valueOf(precioNoche), categoria, true, null);
         this.numAmbientes = numAmbientes;
         this.jacuzzi = jacuzzi;
         this.incluyeSpa = incluyeSpa;
@@ -27,9 +37,7 @@ public class Suite extends Habitacion{
         this.otrosServs = otrosServs;
     }
 
-    // ********* GETTERS y SETTERS específicos de Suite *********
-
-    public int getNumAmbientes(){
+    public int getNumAmbientes() {
         return numAmbientes;
     }
 
@@ -37,7 +45,7 @@ public class Suite extends Habitacion{
         this.numAmbientes = numAmbientes;
     }
 
-    public boolean isJacuzzi(){
+    public boolean isJacuzzi() {
         return jacuzzi;
     }
 
@@ -45,7 +53,7 @@ public class Suite extends Habitacion{
         this.jacuzzi = jacuzzi;
     }
 
-    public boolean isIncluyeSpa(){
+    public boolean isIncluyeSpa() {
         return incluyeSpa;
     }
 
@@ -53,7 +61,7 @@ public class Suite extends Habitacion{
         this.incluyeSpa = incluyeSpa;
     }
 
-    public boolean isIncluyeTerraza(){
+    public boolean isIncluyeTerraza() {
         return incluyeTerraza;
     }
 

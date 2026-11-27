@@ -44,7 +44,7 @@ public class ControladorClientes {
         return clienteDAO.obtenerPorDni(dni.trim().toUpperCase());
     }
 
-    //CREAR ESTE NUEVO METODO SI PROCEDE : OBTENER CLIENTEPORNOMBRE
+    //CREAR ESTE NUEVO METODO SI PROCEDE : OBTENER CLIENTEPOR NOMBRE
 
     // ********* Editar *********
 

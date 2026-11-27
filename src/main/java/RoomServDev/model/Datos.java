@@ -375,7 +375,7 @@ public class Datos {
         long diasReserva = java.util.concurrent.TimeUnit.DAYS.convert(diferenciamlsg, java.util.concurrent.TimeUnit.MILLISECONDS);
 
         //Multiplicamos los dias por el precio por noche de la habitacion
-        return diasReserva * habitacion.getPrecioNoche();
+        return diasReserva * habitacion.getPrecioNoche().doubleValue();
     }
 
     //3.- CONSULTAR RESERVA POR DNI CLIENTE

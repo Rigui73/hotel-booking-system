@@ -175,9 +175,9 @@ public class ControladorReservas {
 
     private double calcularImporte(Habitacion habitacion, LocalDate entrada, LocalDate salida) {
         long noches = ChronoUnit.DAYS.between(entrada, salida);
-        double precioNoche = habitacion.getPrecioNoche();
+        double precioNoche = habitacion.getPrecioNoche().doubleValue();
         if (habitacion instanceof Doble && ((Doble) habitacion).isSupletoria()) {
-            precioNoche += ((Doble) habitacion).getSuplementSupletoria();
+            precioNoche += ((Doble) habitacion).getSuplementSupletoria().doubleValue();
         }
         return noches * precioNoche;
     }

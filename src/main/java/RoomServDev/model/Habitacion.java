@@ -1,23 +1,49 @@
 package RoomServDev.model;
 
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+
+@Entity
+@Table(name = "habitaciones")
+@Inheritance(strategy = InheritanceType.JOINED)
 public class Habitacion {
 
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id_habitacion")
     private int idHabitacion;
-    private int idHotel;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "id_hotel", nullable = false)
+    private Hotel hotel;
+
+    @Column(name = "num_habitacion", nullable = false)
     private int numHabitacion;
+
+    @Column(name = "capacidad", nullable = false)
     private int capacidad;
-    private double precioNoche;
+
+    @Column(name = "precio_noche", nullable = false, precision = 8, scale = 2)
+    private BigDecimal precioNoche;
+
+    @Column(name = "categoria", nullable = false, length = 20)
     private String categoria;
-    private boolean disponible;
 
-    public Habitacion(int numHabitacion, int capacidad, double precioNoche,
-            String categoria, boolean disponible) {
+    @Column(name = "disponible", nullable = false)
+    private boolean disponible = true;
 
+    // Constructor vacío obligatorio para JPA/Hibernate
+    public Habitacion() {
+    }
+
+    public Habitacion(int numHabitacion, int capacidad, BigDecimal precioNoche,
+                      String categoria, boolean disponible, Hotel hotel) {
         this.numHabitacion = numHabitacion;
         this.capacidad = capacidad;
         this.precioNoche = precioNoche;
         this.categoria = categoria;
         this.disponible = disponible;
+        this.hotel = hotel;
     }
 
     public int getIdHabitacion() {
@@ -28,12 +54,12 @@ public class Habitacion {
         this.idHabitacion = idHabitacion;
     }
 
-    public int getIdHotel() {
-        return idHotel;
+    public Hotel getHotel() {
+        return hotel;
     }
 
-    public void setIdHotel(int idHotel) {
-        this.idHotel = idHotel;
+    public void setHotel(Hotel hotel) {
+        this.hotel = hotel;
     }
 
     public int getNumHabitacion() {
@@ -52,11 +78,11 @@ public class Habitacion {
         this.capacidad = capacidad;
     }
 
-    public double getPrecioNoche() {
+    public BigDecimal getPrecioNoche() {
         return precioNoche;
     }
 
-    public void setPrecioNoche(double precioNoche) {
+    public void setPrecioNoche(BigDecimal precioNoche) {
         this.precioNoche = precioNoche;
     }
 
@@ -74,5 +100,17 @@ public class Habitacion {
 
     public void setDisponible(boolean disponible) {
         this.disponible = disponible;
+    }
+
+    @Override
+    public String toString() {
+        return "Habitacion{" +
+                "idHabitacion=" + idHabitacion +
+                ", numHabitacion=" + numHabitacion +
+                ", capacidad=" + capacidad +
+                ", precioNoche=" + precioNoche +
+                ", categoria='" + categoria + '\'' +
+                ", disponible=" + disponible +
+                '}';
     }
 }

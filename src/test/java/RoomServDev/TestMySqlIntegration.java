@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.io.StringReader;
+import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Connection;
 import java.sql.Date;
@@ -107,9 +108,9 @@ class TestMySqlIntegration {
 
         Habitacion simple = habitaciones.buscarHabitacion(hotel, numeroHabitacion);
         simple.setCapacidad(3);
-        simple.setPrecioNoche(110.00);
+        simple.setPrecioNoche(BigDecimal.valueOf(110.00));
         habitaciones.editarHabitacion(hotel, numeroHabitacion, 3, 110.00, true);
-        assertEquals(110.00, habitaciones.buscarHabitacion(hotel, numeroHabitacion).getPrecioNoche(), 0.001);
+        assertEquals(110.00, habitaciones.buscarHabitacion(hotel, numeroHabitacion).getPrecioNoche().doubleValue(), 0.001);
 
         // Force failure after the parent room INSERT, at the required subtype row.
         int roomsBeforeFailure = habitacionDAO.obtenerPorHotel(idHotel).size();

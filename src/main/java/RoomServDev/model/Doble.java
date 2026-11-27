@@ -1,32 +1,36 @@
 package RoomServDev.model;
 
-//*********«extends» de Habitacion*********
+import jakarta.persistence.*;
+import java.math.BigDecimal;
 
+@Entity
+@Table(name = "habitaciones_doble")
+@PrimaryKeyJoinColumn(name = "id_habitacion")
 public class Doble extends Habitacion {
 
-    //*********atributos específicos de Doble*********
-
+    @Column(name = "tipo_cama_doble", nullable = false, length = 30)
     private String tipoCamaDoble;
+
+    @Column(name = "supletoria", nullable = false)
     private boolean supletoria;
-    private double suplementSupletoria;
+
+    @Column(name = "suplemento_supletoria", nullable = false, precision = 8, scale = 2)
+    private BigDecimal suplementSupletoria;
+
+    @Column(name = "balcon", nullable = false)
     private boolean balcon;
 
-    //*********Constructor*********
+    public Doble() {
+    }
 
     public Doble(int numHabitacion, int capacidadMax, double precioNoche, int capacidad, String categoria,
                  String tipoCamaDoble, boolean supletoria, double suplementSupletoria, boolean balcon) {
-        //*********invocamos constructor de la clase padre*********
-
-        super(numHabitacion,capacidad,precioNoche,categoria,true);
-
-        // *********inicializamos los atributos propios de la subclase*********
+        super(numHabitacion, capacidad, BigDecimal.valueOf(precioNoche), categoria, true, null);
         this.tipoCamaDoble = tipoCamaDoble;
         this.supletoria = supletoria;
-        this.suplementSupletoria = suplementSupletoria;
+        this.suplementSupletoria = BigDecimal.valueOf(suplementSupletoria);
         this.balcon = balcon;
     }
-
-    // ********* GETTERS y SETTERS específicos de Doble *********
 
     public String getTipoCamaDoble() {
         return tipoCamaDoble;
@@ -44,11 +48,11 @@ public class Doble extends Habitacion {
         this.supletoria = supletoria;
     }
 
-    public double getSuplementSupletoria() {
+    public BigDecimal getSuplementSupletoria() {
         return suplementSupletoria;
     }
 
-    public void setSuplementSupletoria(double suplementSupletoria) {
+    public void setSuplementSupletoria(BigDecimal suplementSupletoria) {
         this.suplementSupletoria = suplementSupletoria;
     }
 
