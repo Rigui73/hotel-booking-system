@@ -1,6 +1,6 @@
 package RoomServDev.model;
 
-public class ClienteDuplicadoException extends Exception{
+public class ClienteDuplicadoException extends RoomServDevException {
 
     public ClienteDuplicadoException(String mensaje){
         super(mensaje);

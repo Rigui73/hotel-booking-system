@@ -1,6 +1,6 @@
 package RoomServDev.model;
 
-public class HotelDuplicadoException extends Exception{
+public class HotelDuplicadoException extends RoomServDevException {
     public HotelDuplicadoException(String mensaje){
         super(mensaje);
     }

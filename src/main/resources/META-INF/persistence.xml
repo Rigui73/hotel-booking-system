@@ -8,6 +8,7 @@
         <provider>org.hibernate.jpa.HibernatePersistenceProvider</provider>
 
 
+        <class>RoomServDev.model.Cliente</class>
         <class>RoomServDev.model.Hotel</class>
         <class>RoomServDev.model.Habitacion</class>
         <class>RoomServDev.model.Simple</class>
