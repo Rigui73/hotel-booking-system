@@ -31,7 +31,7 @@ CREATE TABLE `clientes` (
   `telefono` int NOT NULL,
   `email` varchar(100) COLLATE utf8mb4_unicode_ci NOT NULL,
   PRIMARY KEY (`dni`),
-  UNIQUE KEY `dni_UNIQUE` (`dni`)
+  UNIQUE KEY `email_UNIQUE` (`email`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --

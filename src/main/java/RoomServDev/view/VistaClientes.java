@@ -5,103 +5,135 @@ import RoomServDev.model.Cliente;
 import java.util.List;
 import java.util.Scanner;
 
-
+/**
+ * Vista del submenú de clientes: muestra la información y pide los datos por consola.
+ * No contiene lógica de negocio ni validaciones; eso lo hace el controlador.
+ */
 public class VistaClientes {
+
     private final Scanner scanner;
 
     public VistaClientes(Scanner scanner) {
         this.scanner = scanner;
     }
 
+    // ********* Menú *********
+
     public int mostrarMenu() {
-        System.out.println("\n******************************************");
-        System.out.println("*********************************MENU DE CLIENTES*********************************");
-        System.out.println("\n******************************************");
+        System.out.println();
+        System.out.println("==================== MENÚ DE CLIENTES ====================");
         System.out.println("1. Registrar nuevo cliente");
         System.out.println("2. Buscar cliente por DNI");
-        System.out.println("3. Listar todos los clientes");
-        System.out.println("4. Modificar datos de cliente");
-        System.out.println("5. Eliminar datos de cliente");
+        System.out.println("3. Buscar clientes por apellidos");
+        System.out.println("4. Buscar cliente por email");
+        System.out.println("5. Listar todos los clientes");
+        System.out.println("6. Modificar datos de un cliente");
+        System.out.println("7. Eliminar un cliente");
         System.out.println("0. Volver al menú principal");
-        System.out.println("\n******************************************");
-        System.out.println("Selecciona una opcion:");
+        System.out.println("==========================================================");
+        System.out.print("Elige una opción: ");
         return leerEntero();
     }
 
+    // ********* Pedir datos *********
 
     public String pedirDNI() {
-        System.out.print("Introduce el DNI del Cliente: ");
-        return scanner.nextLine().trim();
+        return pedirTexto("DNI del cliente: ");
     }
 
     public String pedirNombre() {
-        System.out.print("Introduce el nombre del cliente: ");
-        return scanner.nextLine().trim();
+        return pedirTexto("Nombre: ");
     }
 
     public String pedirApellido1() {
-        System.out.print("Introduce el primer apellido: ");
-        return scanner.nextLine().trim();
+        return pedirTexto("Primer apellido: ");
     }
 
     public String pedirApellido2() {
-        System.out.print("Introduce el segundo apellido (Enter si no tiene): ");
-        return scanner.nextLine().trim();
+        return pedirTexto("Segundo apellido (Enter si no tiene): ");
     }
 
     public String pedirTelefono() {
-        System.out.print("Introduce el telefono de contacto: ");
-        return scanner.nextLine().trim();
+        return pedirTexto("Teléfono (9 cifras): ");
     }
 
     public String pedirEmail() {
-        System.out.print("Introduce el email del cliente: ");
+        return pedirTexto("Email: ");
+    }
+
+    public String pedirTextoApellidos() {
+        return pedirTexto("Apellido o parte del apellido a buscar: ");
+    }
+
+    /**
+     * Pide un dato mostrando el valor actual entre corchetes.
+     * Si el usuario pulsa Enter sin escribir nada, se mantiene el valor actual.
+     */
+    public String pedirConValorActual(String campo, Object valorActual) {
+        String actual = valorActual == null ? "" : valorActual.toString();
+        String respuesta = pedirTexto(campo + " [" + actual + "]: ");
+        return respuesta.isEmpty() ? actual : respuesta;
+    }
+
+    public boolean confirmar(String pregunta) {
+        while (true) {
+            String respuesta = pedirTexto(pregunta + " (S/N): ").toUpperCase();
+            if (respuesta.equals("S") || respuesta.equals("SI") || respuesta.equals("SÍ")) return true;
+            if (respuesta.equals("N") || respuesta.equals("NO")) return false;
+            mostrarError("Responde S o N.");
+        }
+    }
+
+    // ********* Mostrar datos *********
+
+    public void mostrarListaClientes(List<Cliente> clientes) {
+        if (clientes == null || clientes.isEmpty()) {
+            mostrarMensaje("No hay clientes que mostrar.");
+            return;
+        }
+        System.out.println();
+        System.out.println("-------------------------------- CLIENTES --------------------------------");
+        System.out.printf("%-10s | %-32s | %-9s | %s%n", "DNI", "Nombre", "Teléfono", "Email");
+        System.out.println("--------------------------------------------------------------------------");
+        for (Cliente c : clientes) {
+            System.out.printf("%-10s | %-32s | %-9d | %s%n",
+                    c.getDni(), c.getNombreCompleto(), c.getTelefono(), c.getEmail());
+        }
+        System.out.println("--------------------------------------------------------------------------");
+        System.out.println("Total: " + clientes.size() + (clientes.size() == 1 ? " cliente" : " clientes"));
+    }
+
+    public void mostrarDetalleCliente(Cliente cliente) {
+        System.out.println();
+        System.out.println("------------------ FICHA DEL CLIENTE ------------------");
+        System.out.println("DNI:       " + cliente.getDni());
+        System.out.println("Nombre:    " + cliente.getNombreCompleto());
+        System.out.println("Teléfono:  " + cliente.getTelefono());
+        System.out.println("Email:     " + cliente.getEmail());
+        System.out.println("-------------------------------------------------------");
+    }
+
+    public void mostrarMensaje(String mensaje) {
+        System.out.println("[INFO] " + mensaje);
+    }
+
+    public void mostrarError(String error) {
+        System.out.println("[ERROR] " + error);
+    }
+
+    // ********* Auxiliares *********
+
+    private String pedirTexto(String mensaje) {
+        System.out.print(mensaje);
         return scanner.nextLine().trim();
     }
 
-    // --- METODO AÑADIDO PARA LA OPCIÓN 3 DEL MENÚ ---
-    public void mostrarListaClientes(List<Cliente> clientes) {
-        if (clientes == null || clientes.isEmpty()) {
-            System.out.println("\n[INFO] No hay clientes registrados actualmente.");
-            return;
-        }
-        System.out.println("\n================================ LISTADO DE CLIENTES ================================");
-        for (Cliente c : clientes) {
-            String ap2 = (c.getApellido2() == null || c.getApellido2().isBlank()) ? "" : " " + c.getApellido2();
-            System.out.printf("- DNI: %-10s | %s %s%s | Tel: %-9d | %s%n",
-                    c.getDni(), c.getNombre(), c.getApellido1(), ap2, c.getTelefono(), c.getEmail());
-        }
-        System.out.println("====================================================================================");
-    }
-
-
-
-
-public void mostrarDetalleCliente(Cliente cliente){
-    String apellido2 = (cliente.getApellido2() == null || cliente.getApellido2().isBlank())
-            ? "" : " " + cliente.getApellido2();
-    System.out.println("\n*********************** FICHA DEL CLIENTE ******************************");
-    System.out.println("DNI:        " + cliente.getDni());
-    System.out.println("Nombre:     " + cliente.getNombre() + " " + cliente.getApellido1() + apellido2);
-    System.out.println("Telefono:     " + cliente.getTelefono());
-    System.out.println("Email:     " + cliente.getEmail());
-    System.out.println("**************************************************************************");
-}
-
-public void mostrarMensaje(String mensaje){
-    System.out.println("[INFO] " + mensaje);
-}
-
-public void mostrarError(String error){
-    System.out.println("[ERROR] " + error);
-}
-
-private int leerEntero(){
-    while(true){
-        try {
-            return Integer.parseInt(scanner.nextLine().trim());
-        } catch (NumberFormatException e){
-            System.out.println("Entrada inválida. Introduzca un número: ");
+    private int leerEntero() {
+        while (true) {
+            try {
+                return Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.out.print("Entrada no válida. Introduce un número: ");
             }
         }
     }
