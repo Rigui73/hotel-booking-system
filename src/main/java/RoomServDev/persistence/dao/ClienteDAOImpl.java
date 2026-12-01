@@ -4,6 +4,7 @@ import RoomServDev.model.Cliente;
 import RoomServDev.model.EntidadNoEncontradaException;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Implementación JPA del DAO de clientes.
@@ -39,13 +40,8 @@ public class ClienteDAOImpl extends GenericDAOImpl<Cliente, String> implements C
             "UPDATE clientes SET dni = ?1, nombre = ?2, apellido1 = ?3, apellido2 = ?4, "
                     + "telefono = ?5, email = ?6 WHERE dni = ?7";
 
-    /*
-     * Consulta nativa porque la entidad Reserva todavía no está mapeada con JPA.
-     * Cuando lo esté, se puede sustituir por:
-     *   SELECT COUNT(r) FROM Reserva r WHERE r.cliente.dni = :dni
-     */
-    private static final String SQL_CONTAR_RESERVAS =
-            "SELECT COUNT(*) FROM reservas WHERE dni_cliente = ?1";
+   private static final String JPQL_CONTAR_RESERVAS =
+           "SELECT COUNT(r) FROM Reserva r WHERE r.cliente.dni = :dni";
 
     public ClienteDAOImpl() {
         super(Cliente.class);
@@ -116,10 +112,10 @@ public class ClienteDAOImpl extends GenericDAOImpl<Cliente, String> implements C
     @Override
     public boolean tieneReservas(String dni) {
         return consultar(em -> {
-            Number total = (Number) em.createNativeQuery(SQL_CONTAR_RESERVAS)
-                    .setParameter(1, dni.trim().toUpperCase())
+            Long total = em.createQuery(JPQL_CONTAR_RESERVAS, Long.class)
+                    .setParameter("dni", dni.trim().toUpperCase())
                     .getSingleResult();
-            return total.longValue() > 0;
+            return total != null && total > 0;
         });
     }
 }

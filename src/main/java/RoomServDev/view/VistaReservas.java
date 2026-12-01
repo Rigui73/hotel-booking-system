@@ -16,15 +16,21 @@ public class VistaReservas {
     public char mostrarMenuReservas() {
         System.out.println("\n--- GESTIÓN DE RESERVAS ---");
         System.out.println("1. Listar reservas.");
-        System.out.println("2. Añadir reserva.");
-        System.out.println("3. Editar reserva.");
-        System.out.println("4. Cancelar/Eliminar reserva.");
+        System.out.println("2. Listar reservas de un cliente.");
+        System.out.println("3. Listar reservas activas de un hotel.");
+        System.out.println("4. Añadir reserva.");
+        System.out.println("5. Editar reserva.");
+        System.out.println("6. Cancelar/Eliminar reserva.");
         System.out.println("0. Volver al menú principal.");
         return pedirOpcion();
     }
 
     public void listarReservas(List<Reserva> reservas) {
-        System.out.println("\n--- Listado de reservas: ---");
+        listarReservas("Listado de reservas", reservas);
+    }
+
+    public void listarReservas(String titulo, List<Reserva> reservas) {
+        System.out.println("\n--- " + titulo + ": ---");
         if (reservas == null || reservas.isEmpty()) {
             mostrarMensaje("No hay reservas registradas.");
             return;

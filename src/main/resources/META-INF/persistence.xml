@@ -14,6 +14,7 @@
         <class>RoomServDev.model.Simple</class>
         <class>RoomServDev.model.Doble</class>
         <class>RoomServDev.model.Suite</class>
+        <class>RoomServDev.model.Reserva</class>
 
         <properties>
             <!-- Sustituye por los mismos datos que tenías en db.properties -->

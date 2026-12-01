@@ -11,7 +11,6 @@ import RoomServDev.persistence.dao.ReservaDAO;
 import RoomServDev.view.VistaHabitaciones;
 
 import java.math.BigDecimal;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -137,7 +136,7 @@ public class ControladorHabitaciones {
 
     // ********* Eliminar *********
 
-    public void eliminarHabitacion(Hotel hotel, int numHabitacion) throws SQLException {
+    public void eliminarHabitacion(Hotel hotel, int numHabitacion) {
         Habitacion h = buscarHabitacionObligatoria(hotel, numHabitacion);
         if (tieneReservasActivas(hotel, numHabitacion)) {
             throw new IllegalStateException("No se puede eliminar la habitación " + numHabitacion
@@ -222,11 +221,9 @@ public class ControladorHabitaciones {
         return h;
     }
 
-    private boolean tieneReservasActivas(Hotel hotel, int numHabitacion) throws SQLException {
-        for (Reserva r : reservaDAO.obtenerTodas()) {
-            if (r.isEstado()
-                    && r.getNombreHotel().equalsIgnoreCase(hotel.getNombre())
-                    && r.getNumHabitacion() == numHabitacion) {
+    private boolean tieneReservasActivas(Hotel hotel, int numHabitacion) {
+        for (Reserva r: reservaDAO.listarActivasPorHotel(hotel.getIdHotel())){
+            if (r.getNumHabitacion() == numHabitacion){
                 return true;
             }
         }

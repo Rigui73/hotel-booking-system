@@ -7,9 +7,11 @@ import RoomServDev.model.Hotel;
 import RoomServDev.model.Reserva;
 import RoomServDev.model.ReservaSolapadaException;
 import RoomServDev.persistence.dao.ReservaDAO;
+import RoomServDev.util.Validador;
 import RoomServDev.view.VistaReservas;
 
-import java.sql.SQLException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -36,7 +38,7 @@ public class ControladorReservas {
     // El id, la fecha de reserva, el estado y el importe los pone el controlador, no el usuario
     public Reserva crearReserva(String dni, String nombreHotel, int numHabitacion,
                                 LocalDate entrada, LocalDate salida, int numHuespedes)
-            throws ReservaSolapadaException, SQLException, Exception {
+            throws ReservaSolapadaException {
 
         Cliente cliente = ctrlClientes.buscarCliente(dni);
         if (cliente == null) {
@@ -50,73 +52,77 @@ public class ControladorReservas {
             throw new IllegalStateException("La habitación " + numHabitacion + " no está disponible.");
         }
 
-        validarFechas(entrada, salida);
+        Validador.validarRangoFechas(entrada, salida);
         validarHuespedes(habitacion, numHuespedes);
 
-        // Fechas en formato java.sql.Date compatibles con la entidad Reserva
-        java.sql.Date fechaHoy = java.sql.Date.valueOf(LocalDate.now());
-        java.sql.Date fEntrada = java.sql.Date.valueOf(entrada);
-        java.sql.Date fSalida = java.sql.Date.valueOf(salida);
-
-        // Instanciación con los 10 atributos de tu constructor de Reserva
+        BigDecimal importe = calcularImporte(habitacion, entrada, salida);
         // (idReserva=0 para que MySQL asigne el AUTO_INCREMENT al persistir)
         Reserva reserva = new Reserva(
                 0,
-                fechaHoy,
-                fEntrada,
-                fSalida,
+                java.sql.Date.valueOf(LocalDate.now()),
+                java.sql.Date.valueOf(entrada),
+                java.sql.Date.valueOf(salida),
                 numHuespedes,
-                calcularImporte(habitacion, entrada, salida),
+                importe.doubleValue(),
                 true,
                 hotel.getNombre(),
                 numHabitacion,
                 cliente.getDni()
         );
+        reserva.setCliente(cliente);
+        reserva.setHabitacion(habitacion);
+        reserva.setImporteTotal(importe);
 
         reservaDAO.insertar(reserva);
         return reserva;
     }
 
-    public List<Reserva> listarReservas() throws SQLException {
-        return  reservaDAO.obtenerTodas();
+    public List<Reserva> listarReservas() {
+        return  reservaDAO.listarTodos();
     }
 
-    public List<Reserva> listarReservasCliente(String dni) throws SQLException {
-        if (dni == null) return new ArrayList<>();
-        return reservaDAO.obtenerPorCliente(dni.trim());
+    public List<Reserva> listarReservasCliente(String dni){
+        if (dni == null || dni.isBlank()) {
+            return new ArrayList<>();
+        }
+        return reservaDAO.listarPorCliente(dni.trim());
     }
 
-    public Reserva buscarReserva(int idReserva) throws SQLException {
-        return reservaDAO.obtenerPorId(idReserva);
+    public List<Reserva> listarReservasActivasHotel(String nombreHotel) {
+        Hotel hotel = obtenerHotel(nombreHotel);
+        return reservaDAO.listarActivasPorHotel(hotel.getIdHotel());
+    }
+
+    public Reserva buscarReserva(int idReserva){
+        return reservaDAO.buscarPorId(idReserva);
     }
 
     // Editar: la reserva
     public void editarReserva(int idReserva, LocalDate nuevaEntrada, LocalDate nuevaSalida, int nuevosHuespedes)
-            throws ReservaSolapadaException, SQLException {
+            throws ReservaSolapadaException {
 
         Reserva reserva = obtenerReservaActiva(idReserva);
         Hotel hotel = obtenerHotel(reserva.getNombreHotel());
         Habitacion habitacion = obtenerHabitacion(hotel, reserva.getNumHabitacion());
 
-        validarFechas(nuevaEntrada, nuevaSalida);
+        Validador.validarRangoFechas(nuevaEntrada, nuevaSalida);
         validarHuespedes(habitacion, nuevosHuespedes);
 
         // El DAO vuelve a validar el solapamiento dentro de su transacción.
-        reserva.setFechaEntrada(java.sql.Date.valueOf(nuevaEntrada));
-        reserva.setFechaSalida(java.sql.Date.valueOf(nuevaSalida));
+        reserva.setFechaEntrada(nuevaEntrada);
+        reserva.setFechaSalida(nuevaSalida);
         reserva.setNumHuespedes(nuevosHuespedes);
         reserva.setImporteTotal(calcularImporte(habitacion, nuevaEntrada, nuevaSalida));
-        reservaDAO.actualizar(reserva);
+        reservaDAO.modificar(reserva);
     }
 
     // Cancelar: la reserva queda en el historial pero deja de estar activa
-    public void cancelarReserva(int idReserva) throws SQLException, ReservaSolapadaException {
-        obtenerReservaActiva(idReserva);
-        reservaDAO.actualizarEstado(idReserva, false);
+    public void cancelarReserva(int idReserva) throws ReservaSolapadaException {
+        reservaDAO.cancelar(idReserva);
     }
 
     // Eliminar: la reserva desaparece por completo
-    public void eliminarReserva(int idReserva) throws SQLException {
+    public void eliminarReserva(int idReserva) {
         if (buscarReserva(idReserva) == null) {
             throw new IllegalArgumentException("No existe ninguna reserva con id " + idReserva);
         }
@@ -132,6 +138,14 @@ public class ControladorReservas {
                     case '1' -> vista.listarReservas(listarReservas());
                     case '2' -> {
                         String dni = vista.pedirDni();
+                        vista.listarReservas("Reserva del cliente " + dni, listarReservasCliente(dni));
+                    }
+                    case '3' -> {
+                        String hotel = vista.pedirNombreHotel();
+                        vista.listarReservas("Reservas activas del hotel " + hotel, listarReservasActivasHotel(hotel));
+                    }
+                    case '4' -> {
+                        String dni = vista.pedirDni();
                         String hotel = vista.pedirNombreHotel();
                         int habitacion = vista.pedirNumHabitacion();
                         int huespedes = vista.pedirHuespedes();
@@ -141,7 +155,7 @@ public class ControladorReservas {
                         vista.mostrarMensaje("Reserva confirmada. Id: " + reserva.getIdReserva()
                                 + ". Importe: " + reserva.getImporteTotal() + "€");
                     }
-                    case '3' -> {
+                    case '5' -> {
                         int id = vista.pedirIdReserva();
                         LocalDate entrada = vista.pedirNuevaFechaEntrada();
                         LocalDate salida = vista.pedirNuevaFechaSalida();
@@ -149,7 +163,7 @@ public class ControladorReservas {
                         editarReserva(id, entrada, salida, huespedes);
                         vista.mostrarMensaje("Reserva modificada correctamente.");
                     }
-                    case '4' -> {
+                    case '6' -> {
                         int id = vista.pedirIdReserva();
                         String modo = vista.pedirModoCancelacion();
                         if (modo.equalsIgnoreCase("E")) {
@@ -166,32 +180,20 @@ public class ControladorReservas {
                     default -> vista.mostrarError("Opción no válida.");
                 }
             } catch (Exception e) {
-                vista.mostrarError(e.getMessage());
+                vista.mostrarError(e.getMessage() == null ? "Error inesperado.": e.getMessage());
             }
         }
     }
 
     // ********* Auxiliares (privados) *********
 
-    private double calcularImporte(Habitacion habitacion, LocalDate entrada, LocalDate salida) {
+    private BigDecimal calcularImporte(Habitacion habitacion, LocalDate entrada, LocalDate salida) {
         long noches = ChronoUnit.DAYS.between(entrada, salida);
-        double precioNoche = habitacion.getPrecioNoche().doubleValue();
-        if (habitacion instanceof Doble && ((Doble) habitacion).isSupletoria()) {
-            precioNoche += ((Doble) habitacion).getSuplementSupletoria().doubleValue();
+        BigDecimal precioNoche = habitacion.getPrecioNoche();
+        if (habitacion instanceof Doble doble && doble.isSupletoria() && doble.getSuplementSupletoria() != null){
+            precioNoche = precioNoche.add(doble.getSuplementSupletoria());
         }
-        return noches * precioNoche;
-    }
-
-    private void validarFechas(LocalDate entrada, LocalDate salida) {
-        if (entrada == null || salida == null) {
-            throw new IllegalArgumentException("Las fechas son obligatorias.");
-        }
-        if (entrada.isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("La fecha de entrada no puede ser anterior a hoy.");
-        }
-        if (!salida.isAfter(entrada)) {
-            throw new IllegalArgumentException("La fecha de salida debe ser posterior a la de entrada.");
-        }
+        return precioNoche.multiply(BigDecimal.valueOf(noches).setScale(2, RoundingMode.HALF_UP));
     }
 
     private void validarHuespedes(Habitacion habitacion, int numHuespedes) {
@@ -204,7 +206,7 @@ public class ControladorReservas {
         }
     }
 
-    private Hotel obtenerHotel(String nombreHotel) throws SQLException {
+    private Hotel obtenerHotel(String nombreHotel) {
         Hotel hotel = ctrlHoteles.buscarHotel(nombreHotel);
         if (hotel == null) {
             throw new IllegalArgumentException("No existe ningún hotel llamado " + nombreHotel);
@@ -212,7 +214,7 @@ public class ControladorReservas {
         return hotel;
     }
 
-    private Habitacion obtenerHabitacion(Hotel hotel, int numHabitacion) throws SQLException {
+    private Habitacion obtenerHabitacion(Hotel hotel, int numHabitacion) {
         Habitacion habitacion = ctrlHabitaciones.buscarHabitacion(hotel, numHabitacion);
         if (habitacion == null) {
             throw new IllegalArgumentException("El hotel " + hotel.getNombre()
@@ -221,7 +223,7 @@ public class ControladorReservas {
         return habitacion;
     }
 
-    private Reserva obtenerReservaActiva(int idReserva) throws SQLException {
+    private Reserva obtenerReservaActiva(int idReserva) {
         Reserva reserva = buscarReserva(idReserva);
         if (reserva == null) {
             throw new IllegalArgumentException("No existe ninguna reserva con id " + idReserva);
@@ -231,5 +233,4 @@ public class ControladorReservas {
         }
         return reserva;
     }
-
 }

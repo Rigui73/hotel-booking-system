@@ -7,7 +7,7 @@ import RoomServDev.persistence.dao.ReservaDAO;
 import RoomServDev.persistence.dao.ClienteDAOImpl;
 import RoomServDev.persistence.dao.HabitacionDAOImpl;
 import RoomServDev.persistence.dao.HotelDAOImpl;
-import RoomServDev.persistence.dao.mysql.ReservaDAOImpl;
+import RoomServDev.persistence.dao.ReservaDAOImpl;
 
 public class MySQLDAOFactory extends DAOFactory {
     @Override
