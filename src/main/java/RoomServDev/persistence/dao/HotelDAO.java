@@ -8,6 +8,8 @@ public interface HotelDAO {
     Hotel obtenerPorId(int idHotel);
     Hotel obtenerPorNombres(String nombre);
     List<Hotel> obtenerTodosHoteles();
+    List<Hotel> obtenerPorCiudad(String ciudad);
+    List<Hotel> obtenerConDisponibilidad();
     void actualizar(Hotel hotel);
     void eliminar(int idHotel);
 }

@@ -3,7 +3,6 @@ package RoomServDev.controller;
 import RoomServDev.model.Doble;
 import RoomServDev.model.Habitacion;
 import RoomServDev.model.Hotel;
-import RoomServDev.model.Reserva;
 import RoomServDev.model.Simple;
 import RoomServDev.model.Suite;
 import RoomServDev.persistence.dao.HabitacionDAO;
@@ -44,7 +43,7 @@ public class ControladorHabitaciones {
         }
         if (!supletoria) suplementoSupletoria = 0;
 
-        Doble doble = new Doble(numHabitacion, capacidad, precioNoche, capacidad, "Doble",
+        Doble doble = new Doble(numHabitacion, capacidad, precioNoche, "Doble",
                 tipoCama, supletoria, suplementoSupletoria, balcon);
         doble.setDisponible(disponible);
         habitacionDAO.insertar(doble, hotel.getIdHotel());
@@ -64,15 +63,6 @@ public class ControladorHabitaciones {
         habitacionDAO.insertar(suite, hotel.getIdHotel());
     }
 
-    public void guardarHabitacion(Hotel hotel, Habitacion habitacion) {
-        if (habitacion == null) {
-            throw new IllegalArgumentException("No se ha indicado la habitación.");
-        }
-        double precio = (habitacion.getPrecioNoche() != null) ? habitacion.getPrecioNoche().doubleValue() : 0;
-        validarDatos(hotel, habitacion.getNumHabitacion(), habitacion.getCapacidad(), precio);
-        habitacionDAO.insertar(habitacion, hotel.getIdHotel());
-    }
-
     // ********* Consultar *********
 
     public List<Habitacion> listarHabitaciones(Hotel hotel) {
@@ -82,36 +72,18 @@ public class ControladorHabitaciones {
 
     // tipo: 1 = Simple, 2 = Doble, 3 = Suite (igual que el menú de la vista)
     public List<Habitacion> listarHabitacionesPorTipo(Hotel hotel, int tipo) {
-        List<Habitacion> resultado = new ArrayList<>();
-        if (hotel == null) return resultado;
-
-        for (Habitacion h : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
-            if ((tipo == 1 && h instanceof Simple)
-                    || (tipo == 2 && h instanceof Doble)
-                    || (tipo == 3 && h instanceof Suite)) {
-                resultado.add(h);
-            }
-        }
-        return resultado;
+        if (hotel == null) return List.of();
+        return habitacionDAO.obtenerPorTipo(hotel.getIdHotel(), tipo);
     }
 
     public List<Habitacion> listarHabitacionesDisponibles(Hotel hotel) {
-        List<Habitacion> disponibles = new ArrayList<>();
-        if (hotel == null) return disponibles;
-        for (Habitacion habitacion : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
-            if (habitacion.isDisponible()) {
-                disponibles.add(habitacion);
-            }
-        }
-        return disponibles;
+        if (hotel == null) return List.of();
+        return habitacionDAO.obtenerDisponibles(hotel.getIdHotel());
     }
 
     public Habitacion buscarHabitacion(Hotel hotel, int numHabitacion) {
         if (hotel == null) return null;
-        for (Habitacion h : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
-            if (h.getNumHabitacion() == numHabitacion) return h;
-        }
-        return null;
+        return habitacionDAO.obtenerPorHotelYNumero(hotel.getIdHotel(), numHabitacion);
     }
 
     // ********* Editar (atributos comunes a todos los tipos) *********
@@ -138,9 +110,9 @@ public class ControladorHabitaciones {
 
     public void eliminarHabitacion(Hotel hotel, int numHabitacion) {
         Habitacion h = buscarHabitacionObligatoria(hotel, numHabitacion);
-        if (tieneReservasActivas(hotel, numHabitacion)) {
+        if (reservaDAO.tieneReservasHabitacion(h.getIdHabitacion())) {
             throw new IllegalStateException("No se puede eliminar la habitación " + numHabitacion
-                    + " porque tiene reservas activas.");
+                    + " porque tiene reservas asociadas, incluidas las canceladas.");
         }
         habitacionDAO.eliminar(h.getIdHabitacion());
     }
@@ -169,9 +141,11 @@ public class ControladorHabitaciones {
                             } else if ("Suite".equalsIgnoreCase(categoria)) {
                                 crearHabitacionSuite(hotel, numero, capacidad, precio, disponible,
                                         2, true, true, true, "Servicio completo");
-                            } else {
+                            } else if ("Simple".equalsIgnoreCase(categoria)) {
                                 crearHabitacionSimple(hotel, numero, capacidad, precio, disponible,
                                         "90x200", true);
+                            } else {
+                                throw new IllegalArgumentException("Categoría inválida. Indica Simple, Doble o Suite.");
                             }
                             vista.mostrarMensaje("Habitación añadida al hotel '" + hotel.getNombre() + "'.");
                         }
@@ -219,15 +193,6 @@ public class ControladorHabitaciones {
                     + " no tiene la habitación " + numHabitacion);
         }
         return h;
-    }
-
-    private boolean tieneReservasActivas(Hotel hotel, int numHabitacion) {
-        for (Reserva r: reservaDAO.listarActivasPorHotel(hotel.getIdHotel())){
-            if (r.getNumHabitacion() == numHabitacion){
-                return true;
-            }
-        }
-        return false;
     }
 
     private void validarDatos(Hotel hotel, int numHabitacion, int capacidad, double precioNoche) {

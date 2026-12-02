@@ -1,46 +1,44 @@
 package RoomServDev.controller;
 
 import RoomServDev.model.Cliente;
-import RoomServDev.model.Doble;
 import RoomServDev.model.Habitacion;
 import RoomServDev.model.Hotel;
 import RoomServDev.model.Reserva;
 import RoomServDev.model.ReservaSolapadaException;
 import RoomServDev.persistence.dao.ReservaDAO;
+import RoomServDev.persistence.dao.ClienteDAO;
+import RoomServDev.persistence.dao.HotelDAO;
+import RoomServDev.persistence.dao.HabitacionDAO;
 import RoomServDev.util.Validador;
 import RoomServDev.view.VistaReservas;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 public class ControladorReservas {
 
     private final ReservaDAO reservaDAO;
-    private final ControladorClientes ctrlClientes;
-    private final ControladorHoteles ctrlHoteles;
-    private final ControladorHabitaciones ctrlHabitaciones;
+    private final ClienteDAO clienteDAO;
+    private final HotelDAO hotelDAO;
+    private final HabitacionDAO habitacionDAO;
 
-    // Necesita los otros controladores para comprobar que cliente, hotel y habitación existen
-    public ControladorReservas(ReservaDAO reservaDAO, ControladorClientes ctrlClientes,
-                               ControladorHoteles ctrlHoteles, ControladorHabitaciones ctrlHabitaciones) {
+    public ControladorReservas(ReservaDAO reservaDAO, ClienteDAO clienteDAO,
+                               HotelDAO hotelDAO, HabitacionDAO habitacionDAO) {
         this.reservaDAO = reservaDAO;
-        this.ctrlClientes = ctrlClientes;
-        this.ctrlHoteles = ctrlHoteles;
-        this.ctrlHabitaciones = ctrlHabitaciones;
+        this.clienteDAO = clienteDAO;
+        this.hotelDAO = hotelDAO;
+        this.habitacionDAO = habitacionDAO;
     }
 
     // ********* Crear *********
 
-    // El id, la fecha de reserva, el estado y el importe los pone el controlador, no el usuario
+    // MySQL asigna el ID y el DAO calcula el importe dentro de la transacción.
     public Reserva crearReserva(String dni, String nombreHotel, int numHabitacion,
                                 LocalDate entrada, LocalDate salida, int numHuespedes)
             throws ReservaSolapadaException {
 
-        Cliente cliente = ctrlClientes.buscarCliente(dni);
+        Cliente cliente = clienteDAO.buscarPorDni(dni);
         if (cliente == null) {
             throw new IllegalArgumentException("No existe ningún cliente con DNI " + dni);
         }
@@ -55,23 +53,7 @@ public class ControladorReservas {
         Validador.validarRangoFechas(entrada, salida);
         validarHuespedes(habitacion, numHuespedes);
 
-        BigDecimal importe = calcularImporte(habitacion, entrada, salida);
-        // (idReserva=0 para que MySQL asigne el AUTO_INCREMENT al persistir)
-        Reserva reserva = new Reserva(
-                0,
-                java.sql.Date.valueOf(LocalDate.now()),
-                java.sql.Date.valueOf(entrada),
-                java.sql.Date.valueOf(salida),
-                numHuespedes,
-                importe.doubleValue(),
-                true,
-                hotel.getNombre(),
-                numHabitacion,
-                cliente.getDni()
-        );
-        reserva.setCliente(cliente);
-        reserva.setHabitacion(habitacion);
-        reserva.setImporteTotal(importe);
+        Reserva reserva = new Reserva(entrada, salida, numHuespedes, true, cliente, habitacion);
 
         reservaDAO.insertar(reserva);
         return reserva;
@@ -112,7 +94,6 @@ public class ControladorReservas {
         reserva.setFechaEntrada(nuevaEntrada);
         reserva.setFechaSalida(nuevaSalida);
         reserva.setNumHuespedes(nuevosHuespedes);
-        reserva.setImporteTotal(calcularImporte(habitacion, nuevaEntrada, nuevaSalida));
         reservaDAO.modificar(reserva);
     }
 
@@ -187,15 +168,6 @@ public class ControladorReservas {
 
     // ********* Auxiliares (privados) *********
 
-    private BigDecimal calcularImporte(Habitacion habitacion, LocalDate entrada, LocalDate salida) {
-        long noches = ChronoUnit.DAYS.between(entrada, salida);
-        BigDecimal precioNoche = habitacion.getPrecioNoche();
-        if (habitacion instanceof Doble doble && doble.isSupletoria() && doble.getSuplementSupletoria() != null){
-            precioNoche = precioNoche.add(doble.getSuplementSupletoria());
-        }
-        return precioNoche.multiply(BigDecimal.valueOf(noches).setScale(2, RoundingMode.HALF_UP));
-    }
-
     private void validarHuespedes(Habitacion habitacion, int numHuespedes) {
         if (numHuespedes <= 0) {
             throw new IllegalArgumentException("Debe haber al menos un huésped.");
@@ -207,7 +179,8 @@ public class ControladorReservas {
     }
 
     private Hotel obtenerHotel(String nombreHotel) {
-        Hotel hotel = ctrlHoteles.buscarHotel(nombreHotel);
+        Hotel hotel = nombreHotel == null || nombreHotel.isBlank() ? null
+                : hotelDAO.obtenerPorNombres(nombreHotel.trim());
         if (hotel == null) {
             throw new IllegalArgumentException("No existe ningún hotel llamado " + nombreHotel);
         }
@@ -215,7 +188,7 @@ public class ControladorReservas {
     }
 
     private Habitacion obtenerHabitacion(Hotel hotel, int numHabitacion) {
-        Habitacion habitacion = ctrlHabitaciones.buscarHabitacion(hotel, numHabitacion);
+        Habitacion habitacion = habitacionDAO.obtenerPorHotelYNumero(hotel.getIdHotel(), numHabitacion);
         if (habitacion == null) {
             throw new IllegalArgumentException("El hotel " + hotel.getNombre()
                     + " no tiene la habitación " + numHabitacion);

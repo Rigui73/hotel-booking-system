@@ -36,6 +36,20 @@ public class Habitacion {
     public Habitacion() {
     }
 
+    @PrePersist
+    @PreUpdate
+    public void validarCategoria() {
+        String esperada;
+        if (this instanceof Simple) esperada = "Simple";
+        else if (this instanceof Doble) esperada = "Doble";
+        else if (this instanceof Suite) esperada = "Suite";
+        else throw new ValidacionException("La habitación debe ser Simple, Doble o Suite.");
+        if (categoria == null || !esperada.equalsIgnoreCase(categoria.trim())) {
+            throw new ValidacionException("La categoría debe coincidir con el tipo " + esperada + ".");
+        }
+        categoria = esperada;
+    }
+
     public Habitacion(int numHabitacion, int capacidad, BigDecimal precioNoche,
                       String categoria, boolean disponible, Hotel hotel) {
         this.numHabitacion = numHabitacion;

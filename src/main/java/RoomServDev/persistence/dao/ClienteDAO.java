@@ -32,8 +32,4 @@ public interface ClienteDAO extends GenericDAO<Cliente, String> {
     /** Indica si el cliente tiene reservas (activas o canceladas) que impidan borrarlo. */
     boolean tieneReservas(String dni);
 
-    /** Se mantiene por compatibilidad con el código y los tests anteriores. */
-    default Cliente obtenerPorDni(String dni) {
-        return buscarPorDni(dni);
-    }
 }

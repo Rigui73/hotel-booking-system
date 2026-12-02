@@ -25,7 +25,8 @@ public class Hotel {
     @Column(name = "telefono", nullable = false)
     private int telefono;
 
-    @OneToMany(mappedBy = "hotel", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "hotel", fetch = FetchType.LAZY,
+            cascade = {CascadeType.PERSIST, CascadeType.MERGE, CascadeType.REFRESH, CascadeType.DETACH})
     private List<Habitacion> habitaciones = new ArrayList<>();
 
     public Hotel() {

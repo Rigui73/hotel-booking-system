@@ -7,8 +7,8 @@ import java.util.List;
  *
  * Es genérica: T es la clase de la entidad (Cliente, Hotel, Habitacion, Reserva)
  * e ID el tipo de su clave primaria (String para el DNI, Integer para los
- * campos autonuméricos). Cada DAO concreto hereda de esta interfaz y solo añade
- * sus consultas propias.
+ * campos autonuméricos). Clientes y reservas amplían esta interfaz; hoteles y
+ * habitaciones conservan sus contratos específicos.
  *
  * Los errores de base de datos se notifican con PersistenciaException
  * (no comprobada), así la interfaz no depende de JDBC ni de Hibernate.

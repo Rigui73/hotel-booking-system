@@ -1,6 +1,5 @@
 package RoomServDev.controller;
 
-import RoomServDev.model.Habitacion;
 import RoomServDev.model.Hotel;
 import RoomServDev.model.HotelConReservaException;
 import RoomServDev.model.HotelDuplicadoException;
@@ -48,32 +47,12 @@ public class ControladorHoteles {
     public List<Hotel> listarHotelesPorCiudad(String ciudad) {
         if (estaVacio(ciudad)) return new ArrayList<>();
 
-        String ciudadBuscada = ciudad.trim();
-        List<Hotel> resultado = new ArrayList<>();
-        for (Hotel hotel : hotelDAO.obtenerTodosHoteles()) {
-            if (hotel.getCiudad() != null && hotel.getCiudad().equalsIgnoreCase(ciudadBuscada)) {
-                resultado.add(hotel);
-            }
-        }
-        return resultado;
+        return hotelDAO.obtenerPorCiudad(ciudad.trim());
     }
 
     // Opción 3 del menú de listar: hoteles con al menos una habitación disponible
     public List<Hotel> listarHotelesConDisponibilidad() {
-        List<Hotel> resultado = new ArrayList<>();
-        for (Hotel hotel : hotelDAO.obtenerTodosHoteles()) {
-            if (contarHabitacionesDisponibles(hotel) > 0) {
-                resultado.add(hotel);
-            }
-        }
-        return resultado;
-    }
-
-    // Para seleccionar un hotel por su posición en la lista (empieza en 0)
-    public Hotel obtenerHotel(int indice) {
-        List<Hotel> hoteles = hotelDAO.obtenerTodosHoteles();
-        if (indice < 0 || indice >= hoteles.size()) return null;
-        return hoteles.get(indice);
+        return hotelDAO.obtenerConDisponibilidad();
     }
 
     public Hotel buscarHotel(String nombre) {
@@ -109,12 +88,7 @@ public class ControladorHoteles {
                     "No se puede eliminar el hotel " + nombre + " porque tiene habitaciones asociadas.");
         }
 
-        try {
-            hotelDAO.eliminar(hotel.getIdHotel());
-        } catch (RuntimeException e) {
-            throw new HotelConReservaException(
-                    "No se puede eliminar el hotel " + nombre + " porque tiene habitaciones o reservas asociadas.");
-        }
+        hotelDAO.eliminar(hotel.getIdHotel());
     }
 
     public void gestionarMenu(VistaHoteles vista) {
@@ -151,16 +125,6 @@ public class ControladorHoteles {
                 vista.mostrarError(e.getMessage());
             }
         }
-    }
-
-    private int contarHabitacionesDisponibles(Hotel hotel) {
-        int disponibles = 0;
-        for (Habitacion habitacion : habitacionDAO.obtenerPorHotel(hotel.getIdHotel())) {
-            if (habitacion.isDisponible()) {
-                disponibles++;
-            }
-        }
-        return disponibles;
     }
 
     // ********* Validaciones (privadas) *********

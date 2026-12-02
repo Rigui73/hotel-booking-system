@@ -65,17 +65,12 @@ public class VistaHabitaciones {
         }
     }
 
-    public double pedirNuevoPrecio() {
-        System.out.print("Introduce el precio por noche: ");
-        return Double.parseDouble(input.nextLine().trim());
-    }
-
     public boolean pedirDisponibilidad() {
-        return pedirBooleano("¿Está disponible? (true/false): ");
+        return pedirBooleano("¿Está disponible? (true/false, sí/no, s/n): ");
     }
 
     public boolean pedirEstadoOperativo() {
-        return pedirBooleano("¿Está operativa? (true/false): ");
+        return pedirBooleano("¿Está operativa? (true/false, sí/no, s/n): ");
     }
 
     public String pedirCategoria() {
@@ -83,7 +78,7 @@ public class VistaHabitaciones {
     }
 
     public boolean pedirBalcon() {
-        return pedirBooleano("¿Tiene balcón? (true/false): ");
+        return pedirBooleano("¿Tiene balcón? (true/false, sí/no, s/n): ");
     }
 
     public void mostrarMensaje(String mensaje) {
@@ -113,8 +108,14 @@ public class VistaHabitaciones {
     }
 
     private boolean pedirBooleano(String mensaje) {
-        System.out.print(mensaje);
-        return Boolean.parseBoolean(input.nextLine().trim());
+        while (true) {
+            String valor = pedirTexto(mensaje);
+            if (valor.equalsIgnoreCase("true") || valor.equalsIgnoreCase("sí")
+                    || valor.equalsIgnoreCase("si") || valor.equalsIgnoreCase("s")) return true;
+            if (valor.equalsIgnoreCase("false") || valor.equalsIgnoreCase("no")
+                    || valor.equalsIgnoreCase("n")) return false;
+            mostrarError("Respuesta inválida. Indica true/false, sí/no o s/n.");
+        }
     }
 
     private String pedirTexto(String mensaje) {

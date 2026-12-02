@@ -1,15 +1,17 @@
-package RoomServDev.persistence.dao;
+package RoomServDev.persistence.dao.jpa;
+
+import RoomServDev.persistence.dao.*;
 
 import RoomServDev.model.Cliente;
 import RoomServDev.model.EntidadNoEncontradaException;
 import RoomServDev.model.Habitacion;
 import RoomServDev.model.Reserva;
 import RoomServDev.model.ReservaSolapadaException;
-import RoomServDev.util.JPAUtil;
+import RoomServDev.util.CalculadoraImporteReserva;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
 import jakarta.persistence.LockModeType;
-import jakarta.persistence.NoResultException;
+import org.hibernate.Hibernate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -22,6 +24,15 @@ import java.util.List;
  * JPAUtil, bloquean la habitación y hacen commit o rollback: o se guarda todo, o nada.
  */
 public class ReservaDAOImpl implements ReservaDAO {
+
+    @Override
+    public boolean tieneReservasHabitacion(int idHabitacion) {
+        return GenericDAOImpl.consultar(Reserva.class, em ->
+            em.createQuery("SELECT COUNT(r) FROM Reserva r "
+                            + "WHERE r.habitacion.idHabitacion = :idHabitacion", Long.class)
+                    .setParameter("idHabitacion", idHabitacion)
+                    .getSingleResult() > 0);
+    }
 
     private static final String JPQL_CON_RELACIONES =
             "SELECT r FROM Reserva r "
@@ -40,7 +51,7 @@ public class ReservaDAOImpl implements ReservaDAO {
             + "WHERE r.estado = true AND h.hotel.idHotel = :idHotel ORDER BY r.fechaEntrada";
 
     /*
-     * Misma regla que sp_comprobar_solapamiento_reserva: solo reservas activas, y el día
+     * Solo cuentan las reservas activas, y el día
      * de salida de una puede ser el día de entrada de la siguiente.
      */
     private static final String JPQL_SOLAPADAS =
@@ -71,25 +82,15 @@ public class ReservaDAOImpl implements ReservaDAO {
 
     @Override
     public void eliminar(Integer id) {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
-        try {
-            tx.begin();
+        GenericDAOImpl.ejecutarEnTransaccion(Reserva.class, em -> {
             Reserva reserva = em.find(Reserva.class, id);
             if (reserva == null) {
                 throw new EntidadNoEncontradaException(
                         "No existe Reserva con identificador " + id + ".");
             }
             em.remove(reserva);
-            tx.commit();
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
-            throw e;
-        } finally {
-            em.close();
-        }
+            return null;
+        });
     }
 
     @Override
@@ -97,25 +98,18 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (id == null) {
             return null;
         }
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
+        return GenericDAOImpl.consultar(Reserva.class, em -> {
             List<Reserva> lista = em.createQuery(JPQL_POR_ID, Reserva.class)
                     .setParameter("id", id)
                     .getResultList();
             return lista.isEmpty() ? null : lista.get(0);
-        } finally {
-            em.close();
-        }
+        });
     }
 
     @Override
     public List<Reserva> listarTodos() {
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return em.createQuery(JPQL_TODAS, Reserva.class).getResultList();
-        } finally {
-            em.close();
-        }
+        return GenericDAOImpl.consultar(Reserva.class,
+                em -> em.createQuery(JPQL_TODAS, Reserva.class).getResultList());
     }
 
     @Override
@@ -123,12 +117,8 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (entrada == null || salida == null || !salida.isAfter(entrada)) {
             throw new IllegalArgumentException("La salida debe ser posterior a la entrada.");
         }
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return buscarSolapadas(em, idHabitacion, entrada, salida, idReservaIgnorar).isEmpty();
-        } finally {
-            em.close();
-        }
+        return GenericDAOImpl.consultar(Reserva.class,
+                em -> buscarSolapadas(em, idHabitacion, entrada, salida, idReservaIgnorar).isEmpty());
     }
 
     @Override
@@ -136,57 +126,52 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (dniCliente == null || dniCliente.isBlank()) {
             return List.of();
         }
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return em.createQuery(JPQL_POR_CLIENTE, Reserva.class)
+        return GenericDAOImpl.consultar(Reserva.class, em -> em.createQuery(JPQL_POR_CLIENTE, Reserva.class)
                     .setParameter("dni", dniCliente.trim().toUpperCase())
-                    .getResultList();
-        } finally {
-            em.close();
-        }
+                    .getResultList());
     }
 
     @Override
     public List<Reserva> listarActivasPorHotel(int idHotel) {
-        EntityManager em = JPAUtil.getEntityManager();
-        try {
-            return em.createQuery(JPQL_ACTIVAS_POR_HOTEL, Reserva.class)
+        return GenericDAOImpl.consultar(Reserva.class, em -> em.createQuery(JPQL_ACTIVAS_POR_HOTEL, Reserva.class)
                     .setParameter("idHotel", idHotel)
-                    .getResultList();
-        } finally {
-            em.close();
-        }
+                    .getResultList());
     }
 
     @Override
     public void insertar(Reserva reserva) throws ReservaSolapadaException {
         validar(reserva);
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
+        EntityManager em = GenericDAOImpl.abrir(Reserva.class);
+        EntityTransaction tx = null;
+        Throwable fallo = null;
         try {
+            tx = em.getTransaction();
             tx.begin();
             // El bloqueo de la habitación evita que dos altas simultáneas reserven las mismas fechas
             Habitacion habitacion = cargarHabitacion(em, reserva);
             Cliente cliente = cargarCliente(em, reserva);
+            validarCapacidad(habitacion, reserva.getNumHuespedes());
             // También al guardar una reserva inactiva: no puede pisar una activa que ya ocupe esas fechas
             comprobarSolapamiento(em, habitacion.getIdHabitacion(),
-                    reserva.getFechaEntradaLocal(), reserva.getFechaSalidaLocal(), null);
+                    reserva.getFechaEntrada(), reserva.getFechaSalida(), null);
             reserva.setCliente(cliente);
             reserva.setHabitacion(habitacion);
+            reserva.setImporteTotal(CalculadoraImporteReserva.calcular(habitacion,
+                    reserva.getFechaEntrada(), reserva.getFechaSalida()));
             em.persist(reserva);
             tx.commit();
         } catch (ReservaSolapadaException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
             throw e;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+        } catch (RuntimeException | Error e) {
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
+            if (e instanceof RuntimeException runtime)
+                throw GenericDAOImpl.traducirExcepcion(Reserva.class, runtime);
             throw e;
         } finally {
-            em.close();
+            GenericDAOImpl.cerrar(em, fallo);
         }
     }
 
@@ -196,9 +181,11 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (reserva.getIdReserva() <= 0) {
             throw new IllegalArgumentException("No se ha indicado la reserva a modificar.");
         }
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
+        EntityManager em = GenericDAOImpl.abrir(Reserva.class);
+        EntityTransaction tx = null;
+        Throwable fallo = null;
         try {
+            tx = em.getTransaction();
             tx.begin();
             Reserva actual = em.find(Reserva.class, reserva.getIdReserva());
             if (actual == null) {
@@ -206,7 +193,7 @@ public class ReservaDAOImpl implements ReservaDAO {
             }
             int idHabitacion = actual.getHabitacion().getIdHabitacion();
             Habitacion habitacion = bloquearHabitacion(em, idHabitacion, reserva.getIdReserva());
-            em.lock(actual, LockModeType.PESSIMISTIC_WRITE);
+            em.refresh(actual, LockModeType.PESSIMISTIC_WRITE);
             if (actual.getHabitacion().getIdHabitacion() != idHabitacion) {
                 throw new IllegalStateException(
                         "La habitación asociada a la reserva cambió durante la operación.");
@@ -219,32 +206,36 @@ public class ReservaDAOImpl implements ReservaDAO {
                         + " está fuera de servicio.");
             }
             comprobarSolapamiento(em, habitacion.getIdHabitacion(),
-                    reserva.getFechaEntradaLocal(), reserva.getFechaSalidaLocal(), actual.getIdReserva());
-            actual.setFechaEntrada(reserva.getFechaEntradaLocal());
-            actual.setFechaSalida(reserva.getFechaSalidaLocal());
+                    reserva.getFechaEntrada(), reserva.getFechaSalida(), actual.getIdReserva());
+            validarCapacidad(habitacion, reserva.getNumHuespedes());
+            actual.setFechaEntrada(reserva.getFechaEntrada());
+            actual.setFechaSalida(reserva.getFechaSalida());
             actual.setNumHuespedes(reserva.getNumHuespedes());
-            actual.setImporteTotal(reserva.getImporteTotal());
+            actual.setImporteTotal(CalculadoraImporteReserva.calcular(habitacion,
+                    reserva.getFechaEntrada(), reserva.getFechaSalida()));
             tx.commit();
         } catch (ReservaSolapadaException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
             throw e;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+        } catch (RuntimeException | Error e) {
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
+            if (e instanceof RuntimeException runtime)
+                throw GenericDAOImpl.traducirExcepcion(Reserva.class, runtime);
             throw e;
         } finally {
-            em.close();
+            GenericDAOImpl.cerrar(em, fallo);
         }
     }
 
     @Override
     public void actualizarEstado(int idReserva, boolean activa) throws ReservaSolapadaException {
-        EntityManager em = JPAUtil.getEntityManager();
-        EntityTransaction tx = em.getTransaction();
+        EntityManager em = GenericDAOImpl.abrir(Reserva.class);
+        EntityTransaction tx = null;
+        Throwable fallo = null;
         try {
+            tx = em.getTransaction();
             tx.begin();
             Reserva actual = em.find(Reserva.class, idReserva);
             if (actual == null) {
@@ -252,7 +243,7 @@ public class ReservaDAOImpl implements ReservaDAO {
             }
             int idHabitacion = actual.getHabitacion().getIdHabitacion();
             Habitacion habitacion = bloquearHabitacion(em, idHabitacion, idReserva);
-            em.lock(actual, LockModeType.PESSIMISTIC_WRITE);
+            em.refresh(actual, LockModeType.PESSIMISTIC_WRITE);
             if (actual.getHabitacion().getIdHabitacion() != idHabitacion) {
                 throw new IllegalStateException(
                         "La habitación asociada a la reserva cambió durante la operación.");
@@ -266,22 +257,22 @@ public class ReservaDAOImpl implements ReservaDAO {
                             + " está fuera de servicio.");
                 }
                 comprobarSolapamiento(em, habitacion.getIdHabitacion(),
-                        actual.getFechaEntradaLocal(), actual.getFechaSalidaLocal(), idReserva);
+                        actual.getFechaEntrada(), actual.getFechaSalida(), idReserva);
             }
             actual.setEstado(activa);
             tx.commit();
         } catch (ReservaSolapadaException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
             throw e;
-        } catch (RuntimeException e) {
-            if (tx.isActive()) {
-                tx.rollback();
-            }
+        } catch (RuntimeException | Error e) {
+            fallo = e;
+            GenericDAOImpl.rollback(tx, e);
+            if (e instanceof RuntimeException runtime)
+                throw GenericDAOImpl.traducirExcepcion(Reserva.class, runtime);
             throw e;
         } finally {
-            em.close();
+            GenericDAOImpl.cerrar(em, fallo);
         }
     }
 
@@ -293,28 +284,13 @@ public class ReservaDAOImpl implements ReservaDAO {
     // ********* Auxiliares *********
 
     private Habitacion cargarHabitacion(EntityManager em, Reserva reserva) {
-        Habitacion habitacion;
-        if (reserva.getHabitacion() != null && reserva.getHabitacion().getIdHabitacion() > 0) {
-            habitacion = em.find(Habitacion.class, reserva.getHabitacion().getIdHabitacion(),
-                    LockModeType.PESSIMISTIC_WRITE);
-            if (habitacion == null) {
-                throw new EntidadNoEncontradaException("No existe la habitación indicada.");
-            }
-        } else {
-            try {
-                habitacion = em.createQuery(
-                                "SELECT h FROM Habitacion h JOIN FETCH h.hotel "
-                                        + "WHERE LOWER(h.hotel.nombre) = :nombre AND h.numHabitacion = :numero",
-                                Habitacion.class)
-                        .setParameter("nombre", reserva.getNombreHotel().trim().toLowerCase())
-                        .setParameter("numero", reserva.getNumHabitacion())
-                        .getSingleResult();
-            } catch (NoResultException e) {
-                throw new EntidadNoEncontradaException("No se encontró la habitación " + reserva.getNumHabitacion()
-                        + " en el hotel " + reserva.getNombreHotel());
-            }
-            em.lock(habitacion, LockModeType.PESSIMISTIC_WRITE);
+        Habitacion habitacion = em.find(Habitacion.class, reserva.getHabitacion().getIdHabitacion(),
+                LockModeType.PESSIMISTIC_WRITE);
+        if (habitacion == null) {
+            throw new EntidadNoEncontradaException("No existe la habitación indicada.");
         }
+        // Puede haberse cargado antes del bloqueo: releemos los datos vigentes bajo el mismo bloqueo.
+        em.refresh(habitacion, LockModeType.PESSIMISTIC_WRITE);
         if (habitacion.getHotel() != null) {
             habitacion.getHotel().getNombre();
         }
@@ -322,7 +298,8 @@ public class ReservaDAOImpl implements ReservaDAO {
             throw new IllegalStateException("La habitación " + habitacion.getNumHabitacion()
                     + " está fuera de servicio.");
         }
-        return habitacion;
+        // El proxy de Habitacion debe recuperar su subtipo real para calcular la supletoria.
+        return Hibernate.unproxy(habitacion, Habitacion.class);
     }
 
     /** Bloquea primero la habitación para que todas las escrituras de esa habitación vayan en el mismo orden. */
@@ -332,7 +309,9 @@ public class ReservaDAOImpl implements ReservaDAO {
             throw new EntidadNoEncontradaException(
                     "No existe la habitación asociada a la reserva " + idReserva + ".");
         }
-        return habitacion;
+        em.refresh(habitacion, LockModeType.PESSIMISTIC_WRITE);
+        // El proxy de Habitacion debe recuperar su subtipo real para calcular la supletoria.
+        return Hibernate.unproxy(habitacion, Habitacion.class);
     }
 
     private Cliente cargarCliente(EntityManager em, Reserva reserva) {
@@ -362,6 +341,11 @@ public class ReservaDAOImpl implements ReservaDAO {
                 .setParameter("salida", salida)
                 .setParameter("entrada", entrada)
                 .setMaxResults(1);
+        // MySQL puede conservar la instantánea de una lectura previa al bloqueo de la habitación.
+        // La lectura bloqueante ve los conflictos confirmados mientras esperábamos.
+        if (em.getTransaction().isActive()) {
+            consulta.setLockMode(LockModeType.PESSIMISTIC_WRITE);
+        }
         if (idIgnorar != null) {
             consulta.setParameter("idIgnorar", idIgnorar);
         }
@@ -372,8 +356,8 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (reserva == null) {
             throw new IllegalArgumentException("La reserva es obligatoria.");
         }
-        LocalDate entrada = reserva.getFechaEntradaLocal();
-        LocalDate salida = reserva.getFechaSalidaLocal();
+        LocalDate entrada = reserva.getFechaEntrada();
+        LocalDate salida = reserva.getFechaSalida();
         if (entrada == null || salida == null || !salida.isAfter(entrada)) {
             throw new IllegalArgumentException("La salida debe ser posterior a la entrada.");
         }
@@ -386,11 +370,15 @@ public class ReservaDAOImpl implements ReservaDAO {
         if (reserva.getDniCliente() == null || reserva.getDniCliente().isBlank()) {
             throw new IllegalArgumentException("El DNI del cliente es obligatorio.");
         }
-        boolean habitacionEnlazada = reserva.getHabitacion() != null && reserva.getHabitacion().getIdHabitacion() > 0;
-        boolean habitacionPorNombre = reserva.getNombreHotel() != null && !reserva.getNombreHotel().isBlank()
-                && reserva.getNumHabitacion() > 0;
-        if (!habitacionEnlazada && !habitacionPorNombre) {
-            throw new IllegalArgumentException("El hotel y la habitación son obligatorios.");
+        if (reserva.getHabitacion() == null || reserva.getHabitacion().getIdHabitacion() <= 0) {
+            throw new IllegalArgumentException("La habitación asociada es obligatoria.");
+        }
+    }
+
+    private void validarCapacidad(Habitacion habitacion, int huespedes) {
+        if (huespedes > habitacion.getCapacidad()) {
+            throw new IllegalArgumentException("La habitación admite como máximo "
+                    + habitacion.getCapacidad() + " huéspedes.");
         }
     }
 }
