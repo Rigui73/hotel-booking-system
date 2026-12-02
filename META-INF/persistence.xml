@@ -17,14 +17,11 @@
         <class>RoomServDev.model.Reserva</class>
 
         <properties>
-            <!-- Sustituye por los mismos datos que tenías en db.properties -->
+            <!-- Conexión externa cargada por JPAUtil desde db.properties. -->
             <property name="jakarta.persistence.jdbc.driver" value="com.mysql.cj.jdbc.Driver"/>
-            <property name="jakarta.persistence.jdbc.url" value="jdbc:mysql://localhost:3306/roomservdev_db"/>
-            <property name="jakarta.persistence.jdbc.user" value="hotel"/>
-            <property name="jakarta.persistence.jdbc.password" value="hotel123"/>
 
             <property name="hibernate.hbm2ddl.auto" value="validate"/>
-            <property name="hibernate.show_sql" value="true"/>
+            <property name="hibernate.show_sql" value="false"/>
             <property name="hibernate.format_sql" value="true"/>
         </properties>
     </persistence-unit>

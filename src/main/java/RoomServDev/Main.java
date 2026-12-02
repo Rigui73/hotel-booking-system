@@ -19,7 +19,7 @@ public class Main {
     public static void main(String[] args) {
         Scanner input = new Scanner(System.in);
         try {
-            DAOFactory factory = DAOFactory.getDAOFactory(DAOFactory.MYSQL);
+            DAOFactory factory = DAOFactory.getDAOFactory();
 
 
             VistaMenus vistaGeneral = new VistaMenus(input);
@@ -33,7 +33,7 @@ public class Main {
             ControladorHabitaciones habitaciones = new ControladorHabitaciones(
                     factory.getHabitacionDAO(), factory.getReservaDAO());
             ControladorReservas reservas = new ControladorReservas(
-                    factory.getReservaDAO(), clientes, hoteles, habitaciones);
+                    factory.getReservaDAO(), factory.getClienteDAO(), factory.getHotelDAO(), factory.getHabitacionDAO());
 
             ejecutar(vistaGeneral, vistaHoteles, vistaHabitaciones, vistaReservas,
                     clientes, hoteles, habitaciones, reservas);

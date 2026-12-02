@@ -41,6 +41,6 @@ INSERT INTO habitaciones_suite
 
 -- 5. Poblado de Reservas iniciales
 INSERT INTO reservas (id_reserva, fecha_entrada, fecha_salida, num_huespedes, importe_total, estado, dni_cliente, id_habitacion) VALUES
-(1, '2026-11-15', '2026-11-18', 2, 360.00, 1, '12345678A', 2),
-(2, '2026-12-01', '2026-12-05', 1, 300.00, 1, '23456789B', 1)
+(1, DATE_ADD(CURDATE(), INTERVAL 7 DAY), DATE_ADD(CURDATE(), INTERVAL 10 DAY), 2, 435.00, 1, '12345678A', 2),
+(2, DATE_ADD(CURDATE(), INTERVAL 14 DAY), DATE_ADD(CURDATE(), INTERVAL 18 DAY), 1, 300.00, 1, '23456789B', 1)
     ON DUPLICATE KEY UPDATE id_reserva = id_reserva;

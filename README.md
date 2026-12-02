@@ -10,13 +10,11 @@
 
 ## Descripción
 
-RoomServDev es una aplicación de consola desarrollada en Java para la gestión de reservas hoteleras, clientes, hoteles y habitaciones.
+RoomServDev es una aplicación de consola desarrollada en Java para gestionar clientes, hoteles, habitaciones y reservas.
 
-El proyecto se desarrolla de forma colaborativa en el contexto de la asignatura **FP447 – Programación Orientada a Objetos con Bases de Datos**.
+El proyecto se desarrolla de forma colaborativa en la asignatura **FP447 – Programación Orientada a Objetos con Bases de Datos**, dentro del ciclo superior de DAM.
 
-Su objetivo es aplicar los principios de programación orientada a objetos, separación de responsabilidades, patrones de diseño y persistencia de datos mediante JDBC y MySQL.
-
-La aplicación conecta sus módulos de clientes, hoteles, habitaciones y reservas con MySQL mediante JDBC y DAO. `Datos` se conserva como modelo en memoria legado utilizado por sus pruebas unitarias; no forma parte del arranque de `Main`.
+El Producto 4 evoluciona la persistencia del Producto 3 a **JPA con Hibernate sobre MySQL**, manteniendo los patrones MVC, DAO y Factory. JPA es la opción predeterminada; también se conserva JDBC como alternativa seleccionable con los mismos modelos, contratos y menús. La interfaz continúa siendo de consola.
 
 ## Tabla de contenidos
 
@@ -34,8 +32,10 @@ La aplicación conecta sus módulos de clientes, hoteles, habitaciones y reserva
   - [Ejecución del proyecto](#ejecución-del-proyecto)
     - [Compilar](#compilar)
     - [Ejecutar desde IntelliJ IDEA](#ejecutar-desde-intellij-idea)
-    - [Ejecutar las pruebas](#ejecutar-las-pruebas)
+    - [Generar y ejecutar el JAR ejecutable](#generar-y-ejecutar-el-jar-ejecutable)
   - [Pruebas](#pruebas)
+    - [Pruebas sin conexión](#pruebas-sin-conexión)
+    - [Pruebas de integración](#pruebas-de-integración)
   - [Estructura del proyecto](#estructura-del-proyecto)
     - [Responsabilidades de los paquetes](#responsabilidades-de-los-paquetes)
   - [Arquitectura y persistencia](#arquitectura-y-persistencia)
@@ -46,12 +46,11 @@ La aplicación conecta sus módulos de clientes, hoteles, habitaciones y reserva
     - [Flujo de trabajo recomendado](#flujo-de-trabajo-recomendado)
     - [Convención de commits](#convención-de-commits)
   - [Solución de problemas](#solución-de-problemas)
-    - [Error de conexión con MySQL](#error-de-conexión-con-mysql)
+    - [Error de conexión o configuración](#error-de-conexión-o-configuración)
+    - [Error de validación del esquema](#error-de-validación-del-esquema)
     - [Error de compilación por versión de Java](#error-de-compilación-por-versión-de-java)
-    - [Error de tablas inexistentes](#error-de-tablas-inexistentes)
     - [Maven no descarga las dependencias](#maven-no-descarga-las-dependencias)
-    - [Configuración de la Base de Datos](#configuración-de-la-base-de-datos)
-    - [⚙️ Configuración de la Base de Datos](#️-configuración-de-la-base-de-datos)
+    - [Maven no puede limpiar target](#maven-no-puede-limpiar-target)
   - [Autores](#autores)
   - [Código de conducta](#código-de-conducta)
   - [Licencia](#licencia)
@@ -59,469 +58,353 @@ La aplicación conecta sus módulos de clientes, hoteles, habitaciones y reserva
 
 ## Funcionalidades
 
-La aplicación contempla los siguientes módulos:
+| Módulo | Opciones disponibles en consola |
+| --- | --- |
+| Clientes | Registrar, buscar por DNI, apellidos o email, listar, modificar y eliminar |
+| Hoteles | Listar, añadir, editar y eliminar |
+| Habitaciones | Listar por hotel, añadir simples, dobles o suites, editar capacidad, precio y estado operativo, y eliminar |
+| Reservas | Listar todas, por cliente o activas de un hotel; añadir, editar fechas y huéspedes, cancelar o eliminar |
 
-| Módulo | Funcionalidad | Persistencia actual |
-| --- | --- | --- |
-| Clientes | Alta, consulta, modificación y eliminación | MySQL mediante DAO |
-| Hoteles | Alta, consulta, modificación y eliminación | MySQL mediante DAO |
-| Habitaciones | Alta, consulta, modificación y eliminación de simples, dobles y suites | MySQL mediante DAO |
-| Reservas | Alta, consulta, modificación, cancelación y eliminación | MySQL mediante DAO y procedimiento almacenado para solapamientos |
+Cada módulo permite volver al menú principal. La cancelación conserva la reserva como inactiva; la eliminación la retira de la base de datos.
 
-La creación, modificación, cancelación y eliminación de reservas comprueba la disponibilidad del periodo; la columna `disponible` representa el estado operativo de la habitación.
+Se validan capacidad, fechas y estado operativo. Las reservas activas no pueden solaparse en una misma habitación; la salida de una estancia puede coincidir con la entrada de la siguiente. El importe se calcula dentro de la transacción con el precio vigente y, en habitaciones dobles con supletoria, su suplemento. Cancelar no recalcula el importe.
+
+`habitaciones.disponible` indica si la habitación está operativa. La ocupación de un periodo se obtiene de las reservas activas. No hay un buscador de habitaciones libres por fechas en los menús.
+
+No se permite borrar hoteles con habitaciones ni habitaciones o clientes con reservas asociadas, incluidas las canceladas.
 
 ## Tecnologías
 
-| Tecnología | Uso |
+| Tecnología | Versión o uso |
 | --- | --- |
-| Java 21 | Lenguaje de programación |
-| Maven | Gestión del proyecto y dependencias |
-| MySQL | Sistema gestor de bases de datos |
-| JDBC | Conexión y comunicación con MySQL |
-| MySQL Connector/J 9.5.0 | Driver JDBC |
-| JUnit 5 | Pruebas automatizadas |
+| Java | Objetivo de compilación 21 |
+| Maven | Wrapper configurado con Maven 3.10.0 |
+| Jakarta Persistence (JPA) | API 3.1.0, dependencia transitiva de Hibernate |
+| Hibernate ORM | 6.6.4.Final, proveedor JPA |
+| MySQL | Base de datos; integración validada con Server 9.7.0 |
+| MySQL Connector/J | 9.5.0, driver utilizado por Hibernate y por los DAO JDBC |
+| JUnit Jupiter | 5.13.4 |
 | Git y GitHub | Control de versiones y colaboración |
-| IntelliJ IDEA | Entorno de desarrollo recomendado |
+| IntelliJ IDEA | IDE recomendado, opcional |
+
+Ambas implementaciones acceden a la misma base MySQL. La factoría selecciona JPA o JDBC una vez al iniciar la aplicación, sin cambiar controladores ni vistas.
 
 ## Requisitos
 
-Antes de instalar el proyecto, asegúrate de disponer de:
+- Un JDK compatible con el objetivo Java 21 y la variable `JAVA_HOME` configurada.
+- MySQL Server iniciado para ejecutar los módulos con persistencia o las pruebas de integración.
+- Git para obtener el repositorio.
+- Acceso a Internet en la primera ejecución del Wrapper y para descargar dependencias.
 
-- **JDK 21:** para compilar y ejecutar la aplicación.
-- **MySQL Server:** para disponer del servidor de base de datos.
-- **Git:** para clonar y gestionar el repositorio.
-- **IntelliJ IDEA** u otro IDE compatible con proyectos Maven (opcional, pero recomendado).
+No es necesario instalar Maven globalmente. El repositorio incluye `mvnw` y `mvnw.cmd`.
 
-No es necesario instalar Maven globalmente, ya que el repositorio incluye Maven Wrapper.
+**La compilación usa `release 21`, pero las pruebas y el JAR se han ejecutado con Java 25. No se ha comprobado la ejecución con Java 21.**
 
-Comprueba las instalaciones desde una terminal:
+Comprueba el entorno:
 
-```bash
+```text
 java -version
 git --version
 ```
-
-La versión de Java debe ser la 21 o compatible con la versión configurada en el proyecto.
 
 ## Instalación y configuración
 
 ### 1. Clonar el repositorio
 
-Clona el repositorio desde GitHub:
-
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-```
-
-Accede al directorio del proyecto:
-
-```bash
+git clone https://github.com/Rigui73/hotel-booking-system.git
 cd hotel-booking-system
 ```
 
-Sustituye `<URL_DEL_REPOSITORIO>` por la dirección HTTPS o SSH del repositorio.
-
 ### 2. Abrir el proyecto
 
-Abre la carpeta raíz del proyecto desde IntelliJ IDEA:
-
-1. Selecciona **File → Open**.
-2. Selecciona la carpeta `hotel-booking-system`.
-3. Espera a que IntelliJ importe las dependencias de Maven.
-4. Comprueba que el proyecto utiliza JDK 21.
-
-Maven reconocerá automáticamente el archivo `pom.xml`.
+En IntelliJ IDEA, selecciona **File → Open** y abre la carpeta que contiene `pom.xml`. Importa el proyecto como Maven y selecciona el JDK. Comprueba también el JDK utilizado por Maven.
 
 ### 3. Crear la base de datos
 
-El proyecto incluye dos scripts SQL:
+Los scripts disponibles son:
 
-- `src/main/resources/bbdd/install/schema.sql`: creación de la base de datos y sus tablas.
-- `src/main/resources/bbdd/sample-data/data.sql`: inserción de datos iniciales de prueba.
-- `src/main/resources/bbdd/procedures/procedures.sql`: procedimiento usado por el DAO de reservas.
-- `src/main/resources/bbdd/migrations/001_reservation_integrity.sql`: migración incremental para bases ya existentes; ejecutar una sola vez después de comprobar que faltan ambos objetos.
+- `src/main/resources/bbdd/install/schema.sql`: crea `roomservdev_db` y sus siete tablas, con claves foráneas e índices únicos, incluido el email de clientes.
+- `src/main/resources/bbdd/sample-data/data.sql`: carga datos demostrativos opcionales, con identificadores prefijados, fechas relativas al día de ejecución e importes coherentes con las reglas de negocio.
 
-Abre MySQL Workbench o una herramienta compatible con MySQL.
+**Advertencia: `schema.sql` contiene `DROP TABLE IF EXISTS`. Elimina las tablas existentes antes de recrearlas. Ejecútalo únicamente para una instalación nueva o una reinicialización consciente, después de conservar los datos que necesites.**
 
-Ejecuta primero:
+Para una instalación nueva, abre MySQL Workbench u otro cliente y ejecuta primero `schema.sql`. Si quieres datos de demostración, ejecuta después `data.sql`. Las pruebas de integración generan sus propios datos y no necesitan ese poblado.
 
-```text
-src/main/resources/bbdd/install/schema.sql
-```
-
-Después ejecuta:
-
-```text
-src/main/resources/bbdd/sample-data/data.sql
-```
-
-Por último, ejecuta `src/main/resources/bbdd/procedures/procedures.sql` para crear el procedimiento almacenado que comprueba solapamientos de reservas. No reemplaza un procedimiento que ya exista. En una base existente, no ejecutes `schema.sql`; inspecciona el estado y aplica únicamente la migración incremental que corresponda. `001_reservation_integrity.sql` es de una sola ejecución y fallará si alguno de sus objetos ya existe.
-
-**Importante:** `schema.sql` contiene instrucciones `DROP TABLE IF EXISTS`. Al ejecutarlo se eliminan las tablas existentes antes de recrearlas. Utilízalo únicamente en un entorno de desarrollo o cuando tengas claro que puedes perder los datos anteriores.
-
-El esquema crea la base de datos:
-
-```text
-roomservdev_db
-```
+Si la base ya existe, revisa su esquema antes de ejecutar scripts. Hibernate utiliza `hibernate.hbm2ddl.auto=validate`: comprueba la estructura al iniciar, pero no crea tablas ni aplica migraciones. Verifica también las restricciones; durante el desarrollo se detectó una base antigua sin el índice único de email pese a que Hibernate podía iniciar.
 
 ### 4. Configurar la conexión a MySQL
 
-El proyecto utiliza un archivo local de configuración para gestionar las credenciales de conexión.
+`db.properties.example` está en la **raíz**, junto a `pom.xml`. Cópialo como `db.properties` y completa localmente las tres propiedades.
 
-En la carpeta:
+Antes de copiar, comprueba si ya existe `db.properties`: **no sobrescribas una configuración existente**.
 
-```text
-src/main/resources/
-```
-
-Encontrarás:
-
-```text
-db.properties.example
-```
-
-Crea una copia del archivo y llámala:
-
-```text
-db.properties
-```
-
-Puedes hacerlo desde PowerShell:
+En PowerShell:
 
 ```powershell
-Copy-Item .\src\main\resources\db.properties.example .\src\main\resources\db.properties
+Copy-Item .\db.properties.example .\db.properties
 ```
 
-Edita `db.properties` con los datos de tu instalación de MySQL:
+En Linux/macOS:
+
+```bash
+cp db.properties.example db.properties
+```
+
+Formato de la plantilla:
 
 ```properties
 db.url=jdbc:mysql://localhost:3306/roomservdev_db
-db.user=root
-db.password=TU_CONTRASEÑA
+db.user=
+db.password=
 ```
 
-Sustituye los valores por los correspondientes a tu entorno.
+Completa usuario y contraseña con los datos de tu instalación. Los tres valores son obligatorios.
 
-**Seguridad:**
+**`db.properties` es privado, está ignorado por Git y no debe subirse a GitHub ni distribuirse con el JAR.** La plantilla sin credenciales sí se versiona.
 
-- `db.properties` contiene credenciales privadas y no debe subirse a Git.
-- El archivo está incluido en `.gitignore`.
-- `db.properties.example` sí debe mantenerse versionado para facilitar la configuración de otros desarrolladores.
-- Nunca incluyas contraseñas reales en el código fuente ni en los commits.
+`ConfiguracionBD`, compartida por `JPAUtil` y `DatabaseConnection`, localiza la configuración en este orden:
+
+1. El fichero indicado por `roomservdev.db.config`, si se proporciona.
+2. `db.properties` en el directorio de trabajo, si no se ha indicado una ruta explícita.
+
+Una ruta explícita incorrecta produce un error; no se busca otro fichero automáticamente. No se busca configuración dentro de los recursos ni junto al JAR, salvo que esa carpeta sea el directorio de trabajo.
 
 ## Ejecución del proyecto
 
+Todos los comandos siguientes parten de la raíz del proyecto. En Linux/macOS sustituye `.\mvnw.cmd` por `./mvnw`.
+
+El Wrapper tiene permiso de ejecución registrado en Git para Linux/macOS; también puedes utilizar `sh ./mvnw`.
+
 ### Compilar
-
-Desde la carpeta raíz del repositorio, ejecuta:
-
-**Windows (PowerShell):**
 
 ```powershell
 .\mvnw.cmd clean compile
 ```
 
-**Linux / macOS:**
-
-```bash
-./mvnw clean compile
-```
-
-Maven descargará las dependencias necesarias y compilará el proyecto.
+Este comando compila el código principal y no conecta con MySQL.
 
 ### Ejecutar desde IntelliJ IDEA
 
 1. Abre `src/main/java/RoomServDev/Main.java`.
-2. Localiza el método `main()`.
-3. Pulsa el icono **Run** situado junto al método.
-4. La aplicación iniciará su menú principal.
+2. Configura la raíz del proyecto como **Working directory**.
+3. Ejecuta `main()` con MySQL iniciado, el esquema preparado y el fichero privado configurado.
+
+Para seleccionar otro fichero, añade en **VM options**, no en los argumentos del programa:
+
+```text
+-Droomservdev.db.config=./db.properties
+```
+
+Las rutas relativas se resuelven desde el directorio de trabajo. Para utilizar JDBC, añade también `-Droomservdev.persistence=jdbc` en **VM options**. Sin esa propiedad se utiliza JPA.
 
 ### Generar y ejecutar el JAR ejecutable
 
-El proyecto puede empaquetarse desde IntelliJ IDEA sin crear artefactos manuales:
-
-1. Abre el proyecto como proyecto Maven y recarga las dependencias.
-2. En el panel **Maven**, ejecuta **Lifecycle > package**.
-3. El JAR ejecutable se genera en `target/hotel-booking-system-1.0-SNAPSHOT.jar`.
-
-Desde un terminal situado en la raíz del proyecto, ejecuta:
-
 ```powershell
-mvn clean package
+.\mvnw.cmd "-Droomservdev.integration=false" clean package
 java -jar target/hotel-booking-system-1.0-SNAPSHOT.jar
 ```
 
-Se requiere Java 21 o superior, un servidor MySQL iniciado, la base de datos preparada y un `src/main/resources/db.properties` local configurado. El archivo local de conexión no se incorpora al JAR; el manifiesto permite que el JAR generado en `target/` lea ese recurso desde `src/main/resources/` dentro del clon del repositorio. No distribuyas `db.properties`.
+El empaquetado ejecuta las pruebas sin conexión y omite expresamente la integración. Shade genera el JAR con sus dependencias y la clase principal `RoomServDev.Main`.
 
-La aplicación necesita que MySQL esté iniciado y que `db.properties` contenga una configuración válida para utilizar el módulo de clientes.
-
-### Ejecutar las pruebas
-
-Para ejecutar las pruebas automatizadas:
-
-**Windows:**
+Para indicar explícitamente el fichero:
 
 ```powershell
-.\mvnw.cmd test
+java "-Droomservdev.db.config=./db.properties" -jar target/hotel-booking-system-1.0-SNAPSHOT.jar
 ```
 
-**Linux / macOS:**
-
-```bash
-./mvnw test
-```
-
-Para realizar una compilación limpia y ejecutar las pruebas:
+Para seleccionar JDBC:
 
 ```powershell
-.\mvnw.cmd clean test
+java "-Droomservdev.persistence=jdbc" -jar target/hotel-booking-system-1.0-SNAPSHOT.jar
+```
+
+Sin la propiedad se usa JPA; también se admite `-Droomservdev.persistence=jpa`. Cualquier otro valor se rechaza al arrancar. La opción JDBC no inicializa Hibernate y comparte `db.properties` y la ruta alternativa de configuración.
+
+Si ejecutas el JAR desde otra carpeta, coloca allí tu fichero privado o indica su ruta. No es necesario conservar el árbol de fuentes para ejecutar el JAR.
+
+El SQL de Hibernate está desactivado por defecto. Puedes activarlo para depuración:
+
+```powershell
+java "-Droomservdev.jpa.show_sql=true" -jar target/hotel-booking-system-1.0-SNAPSHOT.jar
 ```
 
 ## Pruebas
 
-El proyecto contiene pruebas en:
+Las pruebas están en `src/test/java/RoomServDev/`, incluida la subcarpeta `persistence/dao/jpa/`.
 
-```text
-src/test/java/RoomServDev/
+| Archivo | Comprobaciones |
+| --- | --- |
+| `TestModelo.java` | Modificación de datos de cliente y cálculo de cuatro noches: 2 pruebas |
+| `TestIntegridadSinBD.java` | Validaciones, importes, borrados, categorías y booleanos con dobles JPA: 8 pruebas |
+| `persistence/dao/jpa/TestOptimizacionDAO.java` | Delegación de filtros, consultas, relaciones y errores secundarios: 4 pruebas |
+| `TestConfiguracionIntegracion.java` | Autorización y catálogo permitido: 4 pruebas |
+| `TestMySqlIntegration.java` | Suite compartida de CRUD, contratos, relaciones, restricciones, rollback, interoperabilidad y concurrencia JDBC/JPA: 11 pruebas |
+
+`ConfiguracionIntegracion.java` es un auxiliar de protección, no una clase con pruebas propias.
+
+### Pruebas sin conexión
+
+```powershell
+.\mvnw.cmd "-Droomservdev.integration=false" clean test
 ```
 
-Actualmente encontramos:
+No requieren MySQL ni credenciales. Se ejecutan **18 pruebas** y se omiten las **11 de integración**. Una prueba omitida no cuenta como superada. Sin la propiedad de activación, la integración también permanece deshabilitada.
 
-| Archivo | Tipo | Objetivo |
-| --- | --- | --- |
-| `TestDatos.java` | JUnit 5 | Comprobar operaciones del modelo en memoria |
-| `TestDatabaseConnection.java` | Prueba manual | Comprobar la conexión JDBC |
+### Pruebas de integración
 
-Las pruebas JUnit se ejecutan automáticamente mediante Maven.
+**La integración realiza escrituras sobre `roomservdev_db`. Actívala únicamente cuando quieras ejecutar esas comprobaciones sobre tu entorno de desarrollo.**
 
-Las pruebas manuales deben ejecutarse individualmente desde el IDE o mediante una configuración de ejecución apropiada.
+Con MySQL iniciado, el esquema preparado y `db.properties` configurado:
 
-Las pruebas que requieren MySQL necesitan que el servidor esté iniciado y que la configuración de conexión sea correcta.
+```powershell
+.\mvnw.cmd "-Droomservdev.integration=true" clean test
+```
+
+Para ejecutar la misma suite con JDBC:
+
+```powershell
+.\mvnw.cmd "-Droomservdev.integration=true" "-Droomservdev.persistence=jdbc" test
+```
+
+Las pruebas cruzadas utilizan ambas implementaciones en las dos ejecuciones. Las pruebas específicas de JPA también se conservan.
+
+Para ejecutar solo integración, usando una ruta explícita:
+
+```powershell
+.\mvnw.cmd "-Dtest=TestMySqlIntegration" "-Droomservdev.integration=true" "-Droomservdev.db.config=./db.properties" test
+```
+
+Las pruebas usan la misma configuración externa que la aplicación y comprueban que la base seleccionada sea `roomservdev_db`. Crean registros identificables y eliminan únicamente los suyos. Si la ejecución se interrumpe, revisa los datos de esa prueba que puedan haber quedado pendientes de limpieza.
+
+Cubren CRUD y búsquedas, subtipos y relaciones, restricciones, importes y fechas, rollback y reservas consecutivas. Comprueban la lectura de datos entre ambas implementaciones y la concurrencia cruzada en altas, modificaciones y reactivaciones. Dos pruebas de espera forzada consultan `performance_schema.data_lock_waits` y `performance_schema.threads`; el usuario de integración necesita permiso de lectura sobre esas tablas.
+
+Las **22 pruebas anteriores se mantienen sin regresiones**. La suite definitiva terminó con **29 pruebas superadas con JPA y 29 con JDBC, sin fallos ni omisiones**: 18 sin conexión y 11 de integración en cada ejecución.
 
 ## Estructura del proyecto
 
-El proyecto sigue la estructura estándar de Maven:
-
 ```text
 hotel-booking-system/
-│
-├── src/
-│   ├── main/
-│   │   ├── java/
-│   │   │   └── RoomServDev/
-│   │   │       ├── Main.java
-│   │   │       │
-│   │   │       ├── controller/
-│   │   │       │
-│   │   │       ├── model/
-│   │   │       │
-│   │   │       ├── persistence/
-│   │   │       │   ├── connection/
-│   │   │       │   ├── dao/
-│   │   │       │   │   └── mysql/
-│   │   │       │   └── factory/
-│   │   │       │
-│   │   │       └── view/
-│   │   │
-│   │   └── resources/
-│   │       ├── db.properties.example
-│   │       └── bbdd/
-│   │           ├── schema.sql
-│   │           └── data.sql
-│   │
-│   └── test/
-│       ├── java/
-│       │   └── RoomServDev/
-│       └── resources/
-│
-├── .gitignore
-├── mvnw
-├── mvnw.cmd
+├── db.properties.example
+├── db.properties                 # privado, ignorado y fuera del JAR
 ├── pom.xml
-└── README.md
+├── mvnw / mvnw.cmd
+├── README.md
+├── CHANGELOG.md
+└── src/
+    ├── main/
+    │   ├── java/RoomServDev/
+    │   │   ├── Main.java
+    │   │   ├── controller/
+    │   │   ├── model/
+    │   │   ├── view/
+    │   │   ├── util/
+    │   │   └── persistence/
+    │   │       ├── connection/    # DatabaseConnection (JDBC)
+    │   │       ├── dao/           # interfaces DAO
+    │   │       │   ├── mysql/     # implementaciones JDBC
+    │   │       │   └── jpa/       # implementaciones JPA
+    │   │       └── factory/       # DAOFactory, MySQLDAOFactory y JPADAOFactory
+    │   └── resources/
+    │       ├── META-INF/persistence.xml
+    │       └── bbdd/
+    │           ├── install/schema.sql
+    │           └── sample-data/data.sql
+    └── test/java/RoomServDev/
+        └── persistence/dao/jpa/   # además de las pruebas del paquete principal
 ```
 
 ### Responsabilidades de los paquetes
 
 | Paquete | Responsabilidad |
 | --- | --- |
-| `RoomServDev` | Punto de entrada de la aplicación |
-| `controller` | Controladores que coordinan las vistas y el modelo |
-| `model` | Entidades, lógica de negocio y gestión de datos |
-| `persistence.connection` | Gestión de conexiones JDBC |
-| `persistence.dao` | Interfaces DAO y compatibilidad de conexión |
-| `persistence.dao.mysql` | Implementaciones DAO para MySQL |
-| `persistence.factory` | Creación de implementaciones DAO |
-| `view` | Interfaces de usuario y menús |
-| `src/test` | Pruebas automatizadas y manuales |
+| `RoomServDev` | Punto de entrada y composición de dependencias |
+| `controller` | Navegación, validaciones y coordinación con los DAO |
+| `model` | Entidades y excepciones de la aplicación |
+| `view` | Lectura y presentación por consola |
+| `util` | Configuración externa compartida, JPAUtil, validación y cálculo de importes |
+| `persistence.dao` | Contratos de acceso a datos |
+| `persistence.dao.jpa` | Persistencia, consultas y transacciones JPA |
+| `persistence.dao.mysql` | DAO JDBC con SQL parametrizado y transacciones |
+| `persistence.connection` | Apertura de conexiones JDBC con la configuración externa |
+| `persistence.factory` | Creación de las implementaciones DAO |
 
 ## Arquitectura y persistencia
 
-El proyecto utiliza el patrón **DAO (Data Access Object)** para separar las operaciones de acceso a datos de la lógica de negocio.
-
-También utiliza el patrón **Abstract Factory** para seleccionar las implementaciones de persistencia.
-
 ### Componentes principales
 
-- **DatabaseConnection:** centraliza la conexión JDBC y la lectura de la configuración.
-- **DAOFactory:** permite obtener la fábrica de acceso a datos.
-- **MySQLDAOFactory:** proporciona las implementaciones DAO de MySQL.
-- **Interfaces DAO:** definen las operaciones disponibles para cada entidad.
-- **Implementaciones MySQL:** realizan las operaciones SQL mediante JDBC y `PreparedStatement`.
+- **MVC:** las vistas muestran y recogen datos; los controladores coordinan las operaciones y las entidades representan el modelo.
+- **DAO:** los controladores dependen de interfaces y no contienen SQL, JPQL ni EntityManager.
+- **Factory:** `Main` obtiene una única `DAOFactory`, que selecciona `JPADAOFactory` o `MySQLDAOFactory` mediante `roomservdev.persistence`. Las dos proporcionan los mismos cuatro contratos DAO.
+- **ConfiguracionBD y DatabaseConnection:** ConfiguracionBD centraliza la lectura de la configuración externa utilizada por JDBC y JPA. DatabaseConnection gestiona la apertura de conexiones JDBC.
+- **JPAUtil:** recibe esa configuración y mantiene EntityManagerFactory para `HotelPU`; cada operación DAO utiliza su EntityManager y lo cierra al terminar.
+- **GenericDAOImpl (JPA):** comparte CRUD y plantillas de gestión de recursos y errores. Reservas conserva sus transacciones específicas para validar y bloquear habitaciones.
+
+JPA utiliza principalmente JPQL parametrizado; JDBC utiliza `PreparedStatement`, sin procedimientos almacenados. En JPA, el cambio de DNI emplea una consulta nativa parametrizada porque modifica la clave primaria; las claves foráneas del esquema propagan el cambio a las reservas.
+
+Las escrituras utilizan transacciones locales, commit y rollback. En ambos mecanismos las reservas bloquean primero la fila de la habitación y después, si corresponde, la reserva; comprueban solapamientos y calculan el importe dentro de la transacción. JPA relee el estado bajo bloqueo y recupera el subtipo real antes de calcular suplementos. Los errores secundarios de rollback o cierre no deben ocultar el error principal.
 
 ### Modelo de datos
 
-La base de datos contempla las siguientes tablas:
+Hay siete entidades y tablas: `clientes`, `hoteles`, `habitaciones`, `habitaciones_simple`, `habitaciones_doble`, `habitaciones_suite` y `reservas`.
 
-- `clientes`
-- `hoteles`
-- `habitaciones`
-- `habitaciones_simple`
-- `habitaciones_doble`
-- `habitaciones_suite`
-- `reservas`
+Hotel tiene muchas habitaciones; cada reserva se relaciona con un cliente y una habitación. Los subtipos Simple, Doble y Suite utilizan herencia **JOINED**, con atributos comunes en `habitaciones` y atributos específicos en sus tablas.
 
-Las habitaciones utilizan una tabla principal y tablas específicas para almacenar los atributos de cada subtipo.
-
-Las relaciones entre tablas se implementan mediante claves primarias y foráneas.
-
-El campo `habitaciones.disponible` representa si la habitación está operativa para reservar. La ocupación para unas fechas concretas se determina consultando las reservas activas; cancelar o eliminar una reserva no cambia este estado operativo.
+Las fechas de reserva utilizan `LocalDate` y los importes `BigDecimal`. En JPA las relaciones permanecen LAZY; las consultas que necesitan mostrar datos asociados utilizan `JOIN FETCH`. JDBC reconstruye las mismas relaciones y los tres subtipos a partir de las tablas existentes.
 
 ## Buenas prácticas de desarrollo
 
-Para mantener la calidad y facilitar la evolución del proyecto, se recomienda:
-
-- Mantener la separación entre modelo, vistas, controladores y persistencia.
-- Definir las operaciones de acceso a datos mediante interfaces DAO.
-- Utilizar `PreparedStatement` para ejecutar consultas parametrizadas.
-- Gestionar conexiones y recursos JDBC mediante `try-with-resources`.
-- Evitar duplicar lógica de negocio entre controladores y DAO.
-- Utilizar nombres descriptivos para clases, métodos y variables.
-- Mantener las dependencias y versiones centralizadas en `pom.xml`.
-- No almacenar credenciales ni información sensible en el repositorio.
-- Crear pruebas para las nuevas funcionalidades.
-- Actualizar este README cuando cambien los procedimientos de instalación, ejecución o configuración.
+- Mantener la separación entre vistas, controladores, modelo y persistencia.
+- Parametrizar las consultas y cerrar los recursos JPA y JDBC.
+- Conservar las comprobaciones transaccionales que protegen la integridad.
+- Mantener dependencias y versiones en `pom.xml`.
+- No versionar credenciales ni archivos generados del IDE o la compilación.
+- Verificar las pruebas afectadas y actualizar la documentación cuando cambie el proyecto.
 
 ## Trabajo colaborativo con Git
 
-El proyecto utiliza Git y GitHub para coordinar el desarrollo entre los integrantes del equipo.
-
-Se recomienda trabajar con ramas independientes para cada tarea o integrante, evitando realizar cambios directamente sobre `main`.
+Trabajar en ramas independientes y revisar el estado antes de integrar cambios. No cambiar de rama con trabajo pendiente sin conservarlo previamente.
 
 ### Flujo de trabajo recomendado
 
-1. Actualizar la rama principal:
-
-```bash
-git checkout main
-git pull origin main
-```
-
-2. Cambiar a la rama de trabajo:
-
-```bash
-git checkout nombre-rama
-```
-
-3. Integrar los cambios de `main` cuando sea necesario:
-
-```bash
-git merge main
-```
-
-4. Comprobar los cambios:
-
-```bash
-git status
-git diff
-```
-
-5. Preparar y confirmar los cambios:
-
-```bash
-git add .
-git commit -m "tipo: descripción del cambio"
-```
-
-6. Subir la rama:
-
-```bash
-git push origin nombre-rama
-```
+1. Comprobar `git status` y `git diff`.
+2. Actualizar e integrar la rama principal según el acuerdo del equipo.
+3. Trabajar en la rama asignada y ejecutar las comprobaciones correspondientes.
+4. Revisar los archivos que se van a confirmar, excluyendo credenciales.
+5. Crear el commit y subir la rama cuando el cambio esté revisado.
 
 ### Convención de commits
-
-Se recomienda utilizar mensajes breves y descriptivos:
 
 | Prefijo | Uso |
 | --- | --- |
 | `feat:` | Nueva funcionalidad |
 | `fix:` | Corrección de errores |
-| `refactor:` | Reestructuración sin cambiar el comportamiento |
-| `test:` | Incorporación o modificación de pruebas |
+| `refactor:` | Reestructuración |
+| `test:` | Pruebas |
 | `docs:` | Documentación |
-| `chore:` | Tareas de mantenimiento |
-
-Ejemplos:
-
-```text
-feat: implement MySQL persistence for clients
-fix: correct room availability validation
-refactor: improve DAO connection handling
-test: add room DAO integration tests
-docs: update project README
-```
+| `chore:` | Mantenimiento |
 
 ## Solución de problemas
 
-### Error de conexión con MySQL
+### Error de conexión o configuración
 
-Comprueba:
+Comprueba que MySQL esté iniciado y revisa los valores de `db.properties` y su ubicación. Reinicia la aplicación después de cambiar la configuración.
 
-- Que MySQL Server esté iniciado.
-- Que el puerto configurado sea correcto.
-- Que el nombre de la base de datos sea `roomservdev_db`.
-- Que las credenciales de `db.properties` sean válidas.
-- Que el archivo se encuentre en `src/main/resources/`.
+### Error de validación del esquema
+
+Revisa las tablas, columnas y restricciones: `validate` no las crea ni corrige. No reinicialices una base con datos que quieras conservar para resolver un error sin revisar su causa.
 
 ### Error de compilación por versión de Java
 
-Comprueba que IntelliJ IDEA y Maven utilizan JDK 21.
-
-Puedes verificar la versión activa con:
-
-```bash
-java -version
-```
-
-### Error de tablas inexistentes
-
-Comprueba que has ejecutado `schema.sql` y que la base de datos se ha creado correctamente.
-
-Si necesitas datos iniciales, ejecuta también `data.sql`.
+Comprueba `java -version`, `JAVA_HOME` y que IntelliJ y Maven utilicen el JDK previsto.
 
 ### Maven no descarga las dependencias
 
-Comprueba la conexión a Internet y vuelve a ejecutar:
+Revisa la conexión a Internet y, si lo utilizas, el proxy de Maven.
 
-```powershell
-.\mvnw.cmd clean test
-```
+### Maven no puede limpiar target
 
-
-### Configuración de la Base de Datos
-
-### ⚙️ Configuración de la Base de Datos
-
-Para proteger las credenciales reales, este proyecto utiliza un archivo properties ignorado por Git. Para ejecutar el proyecto, siga estos dos pasos:
-
-1. Ejecute el script `schema.sql` (ubicado en src/main/resources/bbdd/) en su servidor MySQL local.
-2. En esa misma ruta (`src/main/resources/bbdd/`), duplique el archivo `db.properties.example` y renómbrelo a `db.properties`.
-3. Edite `db.properties` con sus credenciales locales de MySQL:
-   db.url=jdbc:mysql://localhost:3306/roomservdev_db
-   db.user=su_usuario
-   db.password=su_contraseña
+Cierra los procesos que puedan usar archivos generados y revisa los permisos y el atributo `ReadOnly` de `target`. No borres archivos fuente para resolver este problema.
 
 ## Autores
 
@@ -534,13 +417,11 @@ Proyecto desarrollado colaborativamente por:
 
 ## Código de conducta
 
-Consulta [CODE_OF_CONDUCT.md](.github/CODE_OF_CONDUCT.md) para conocer las normas de colaboración y convivencia del proyecto.
+Mantener una comunicación respetuosa, revisar los cambios del equipo y evitar publicar información privada.
 
 ## Licencia
 
 Actualmente, el proyecto no dispone de una licencia de distribución específica.
-
-Consulta el archivo [LICENSE](LICENSE) si se incorpora una licencia en el futuro.
 
 ## Historial de cambios
 

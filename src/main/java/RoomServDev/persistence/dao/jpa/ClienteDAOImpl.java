@@ -1,10 +1,11 @@
-package RoomServDev.persistence.dao;
+package RoomServDev.persistence.dao.jpa;
+
+import RoomServDev.persistence.dao.*;
 
 import RoomServDev.model.Cliente;
 import RoomServDev.model.EntidadNoEncontradaException;
 
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Implementación JPA del DAO de clientes.

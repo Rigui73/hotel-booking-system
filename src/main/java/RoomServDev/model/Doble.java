@@ -23,7 +23,7 @@ public class Doble extends Habitacion {
     public Doble() {
     }
 
-    public Doble(int numHabitacion, int capacidadMax, double precioNoche, int capacidad, String categoria,
+    public Doble(int numHabitacion, int capacidad, double precioNoche, String categoria,
                  String tipoCamaDoble, boolean supletoria, double suplementSupletoria, boolean balcon) {
         super(numHabitacion, capacidad, BigDecimal.valueOf(precioNoche), categoria, true, null);
         this.tipoCamaDoble = tipoCamaDoble;

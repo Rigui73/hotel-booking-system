@@ -9,6 +9,9 @@ import java.util.List;
 
 public interface ReservaDAO extends GenericDAO<Reserva, Integer> {
 
+    /** Incluye reservas activas y canceladas para respetar la clave foránea. */
+    boolean tieneReservasHabitacion(int idHabitacion);
+
     /**
      * @param idReservaIgnorar reserva que no cuenta (al modificarla); null al crear
      */
@@ -31,18 +34,5 @@ public interface ReservaDAO extends GenericDAO<Reserva, Integer> {
     /** Cancelación atómica: la reserva queda en el historial y libera sus fechas. */
     void cancelar(int idReserva) throws ReservaSolapadaException;
 
-    /** Se mantiene por compatibilidad con el código y los tests anteriores. */
-    default Reserva obtenerPorId(int idReserva) {
-        return buscarPorId(idReserva);
-    }
 
-    /** Se mantiene por compatibilidad con el código y los tests anteriores. */
-    default List<Reserva> obtenerPorCliente(String dniCliente) {
-        return listarPorCliente(dniCliente);
-    }
-
-    /** Se mantiene por compatibilidad con el código y los tests anteriores. */
-    default List<Reserva> obtenerTodas() {
-        return listarTodos();
-    }
 }
