@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="RoomServDev.view.controller.MainViewController">
+
+    <!-- Menú lateral -->
+    <left>
+        <VBox styleClass="sidebar" spacing="10" prefWidth="210">
+            <Label text="RoomServDev" styleClass="sidebar-title"/>
+            <Button text="Clientes" onAction="#abrirClientes" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Hoteles" onAction="#abrirHoteles" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Habitaciones" onAction="#abrirHabitaciones" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button text="Reservas" onAction="#abrirReservas" maxWidth="Infinity" styleClass="nav-button"/>
+        </VBox>
+    </left>
+
+    <!-- Contenedor dinámico donde se cargan las subvistas -->
+    <center>
+        <StackPane fx:id="contentArea" styleClass="content-area">
+            <Label text="Seleccione una opción del menú lateral" styleClass="welcome-label"/>
+        </StackPane>
+    </center>
+
+</BorderPane>
