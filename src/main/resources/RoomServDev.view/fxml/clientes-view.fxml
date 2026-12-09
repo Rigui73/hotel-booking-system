@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="RoomServDev.view.controller.ClienteViewController"
+      spacing="14" styleClass="clientes-view"
+      maxWidth="Infinity" maxHeight="Infinity">
+    <Label text="Clientes" styleClass="section-title"/>
+    <!-- Búsqueda -->
+    <HBox spacing="8" alignment="CENTER_LEFT">
+        <ComboBox fx:id="criterioBusqueda" prefWidth="150" promptText="Criterio"/>
+        <TextField fx:id="campoBusqueda" HBox.hgrow="ALWAYS" onAction="#buscar"
+                   promptText="Texto a buscar"/>
+        <Button text="Buscar" onAction="#buscar" styleClass="button-primary"/>
+        <Button text="Listar todos" onAction="#listarTodos" styleClass="button-secondary"/>
+    </HBox>
+    <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+    <!-- Listado -->
+    <TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS" minHeight="180">
+        <placeholder>
+            <Label text="No hay clientes para mostrar."/>
+        </placeholder>
+        <columns>
+            <TableColumn text="DNI" prefWidth="110">
+                <cellValueFactory>
+                    <PropertyValueFactory property="dni"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Nombre" prefWidth="130">
+                <cellValueFactory>
+                    <PropertyValueFactory property="nombre"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Primer apellido" prefWidth="140">
+                <cellValueFactory>
+                    <PropertyValueFactory property="apellido1"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Segundo apellido" prefWidth="140">
+                <cellValueFactory>
+                    <PropertyValueFactory property="apellido2"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Teléfono" prefWidth="110">
+                <cellValueFactory>
+                    <PropertyValueFactory property="telefono"/>
+                </cellValueFactory>
+            </TableColumn>
+            <TableColumn text="Email" prefWidth="200">
+                <cellValueFactory>
+                    <PropertyValueFactory property="email"/>
+                </cellValueFactory>
+            </TableColumn>
+        </columns>
+    </TableView>
+    <!-- Formulario de alta (también se rellena al seleccionar una fila) -->
+    <VBox spacing="12" styleClass="form-card">
+        <Label fx:id="tituloFormulario" text="Alta de cliente" styleClass="form-title"/>
+        <Label text="Los campos con * son obligatorios. El segundo apellido puede dejarse vacío."
+               styleClass="hint-label" wrapText="true"/>
+        <GridPane hgap="12" vgap="10">
+            <columnConstraints>
+                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS"/>
+            </columnConstraints>
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                <Label text="Nombre *" styleClass="field-label"/>
+                <TextField fx:id="campoNombre" promptText="Nombre" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                <Label text="Primer apellido *" styleClass="field-label"/>
+                <TextField fx:id="campoApellido1" promptText="Primer apellido" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                <Label text="Segundo apellido" styleClass="field-label"/>
+                <TextField fx:id="campoApellido2" promptText="Opcional" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
+                <Label text="DNI *" styleClass="field-label"/>
+                <TextField fx:id="campoDni" promptText="12345678A" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
+                <Label text="Teléfono *" styleClass="field-label"/>
+                <TextField fx:id="campoTelefono" promptText="9 cifras, sin empezar por 0" maxWidth="Infinity"/>
+            </VBox>
+            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="1">
+                <Label text="Email *" styleClass="field-label"/>
+                <TextField fx:id="campoEmail" promptText="nombre@dominio.com" maxWidth="Infinity"/>
+            </VBox>
+        </GridPane>
+        <HBox spacing="8">
+            <Button text="Registrar" onAction="#registrar" styleClass="button-primary"/>
+            <Button text="Modificar" onAction="#modificar" styleClass="button-secondary"/>
+            <Button text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
+            <Button text="Limpiar" onAction="#limpiarFormulario" styleClass="button-secondary"/>
+            <padding>
+                <Insets top="4"/>
+            </padding>
+        </HBox>
+    </VBox>
+</VBox>

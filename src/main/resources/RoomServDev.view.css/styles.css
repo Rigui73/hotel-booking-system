@@ -50,3 +50,76 @@
 .button-primary:hover {
     -fx-background-color: #1d4ed8;
 }
+
+.button-secondary {
+    -fx-background-color: #e2e8f0;
+    -fx-text-fill: #1e293b;
+    -fx-background-radius: 6;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+.button-secondary:hover {
+    -fx-background-color: #cbd5e1;
+}
+.button-danger {
+    -fx-background-color: #dc2626;
+    -fx-text-fill: white;
+    -fx-background-radius: 6;
+    -fx-padding: 8 16 8 16;
+    -fx-cursor: hand;
+}
+.button-danger:hover {
+    -fx-background-color: #b91c1c;
+}
+.clientes-view {
+    -fx-background-color: transparent;
+}
+.section-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+.form-title {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0f172a;
+}
+.form-card {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+    -fx-padding: 16;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 8, 0, 0, 2);
+}
+.field-label {
+    -fx-text-fill: #334155;
+    -fx-font-size: 12px;
+}
+.hint-label {
+    -fx-text-fill: #64748b;
+    -fx-font-size: 12px;
+}
+.status-ok {
+    -fx-text-fill: #15803d;
+}
+.status-error {
+    -fx-text-fill: #b91c1c;
+}
+.field-error {
+    -fx-border-color: #dc2626;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.5;
+}
+.text-field, .combo-box {
+    -fx-background-radius: 6;
+}
+.table-view {
+    -fx-background-color: white;
+    -fx-background-radius: 8;
+}
+.table-view .column-header-background {
+    -fx-background-color: #e2e8f0;
+}
+.table-view .column-header, .table-view .filler {
+    -fx-background-color: transparent;
+    -fx-size: 32;
+}

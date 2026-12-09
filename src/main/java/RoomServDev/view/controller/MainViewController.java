@@ -35,22 +35,22 @@ public class MainViewController {
 
     @FXML
     private void abrirClientes() {
-        cargarVista("/RoomServDev/view/fxml/clientes-view.fxml");
+        cargarVista("/RoomServDev.view/fxml/clientes-view.fxml");
     }
 
     @FXML
     private void abrirHoteles() {
-        cargarVista("/RoomServDev/view/fxml/hoteles-view.fxml");
+        cargarVista("/RoomServDev.view/fxml/hoteles-view.fxml");
     }
 
     @FXML
     private void abrirHabitaciones() {
-        cargarVista("/RoomServDev/view/fxml/habitaciones-view.fxml");
+        cargarVista("/RoomServDev.view/fxml/habitaciones-view.fxml");
     }
 
     @FXML
     private void abrirReservas() {
-        cargarVista("/RoomServDev/view/fxml/reservas-view.fxml");
+        cargarVista("/RoomServDev.view/fxml/reservas-view.fxml");
     }
 
     private void cargarVista(String fxmlPath) {
