@@ -7,9 +7,11 @@ import RoomServDev.model.Simple;
 import RoomServDev.model.Suite;
 import RoomServDev.persistence.dao.HabitacionDAO;
 import RoomServDev.persistence.dao.ReservaDAO;
+import RoomServDev.util.Validador;
 import RoomServDev.view.VistaHabitaciones;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -79,6 +81,24 @@ public class ControladorHabitaciones {
     public List<Habitacion> listarHabitacionesDisponibles(Hotel hotel) {
         if (hotel == null) return List.of();
         return habitacionDAO.obtenerDisponibles(hotel.getIdHotel());
+    }
+
+    /**
+     * Habitaciones del hotel que se pueden reservar entre dos fechas: están marcadas
+     * como disponibles y no tienen ninguna reserva activa que se solape con esas fechas.
+     */
+    public List<Habitacion> listarHabitacionesLibres(Hotel hotel, LocalDate entrada, LocalDate salida) {
+        if (hotel == null) {
+            throw new IllegalArgumentException("No se ha seleccionado ningún hotel.");
+        }
+        Validador.validarRangoFechas(entrada, salida);
+        List<Habitacion> libres = new ArrayList<>();
+        for (Habitacion habitacion : habitacionDAO.obtenerDisponibles(hotel.getIdHotel())) {
+            if (reservaDAO.estaLibre(habitacion.getIdHabitacion(), entrada, salida, null)) {
+                libres.add(habitacion);
+            }
+        }
+        return libres;
     }
 
     public Habitacion buscarHabitacion(Hotel hotel, int numHabitacion) {
