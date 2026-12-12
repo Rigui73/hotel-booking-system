@@ -3,6 +3,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
@@ -11,22 +13,25 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="RoomServDev.view.controller.ClienteViewController"
-      spacing="14" styleClass="clientes-view"
-      maxWidth="Infinity" maxHeight="Infinity">
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="RoomServDev.view.controller.ClienteViewController"
+            fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER"
+            minWidth="0" minHeight="0" styleClass="clientes-view">
+    <VBox spacing="14" minWidth="0" maxWidth="Infinity" maxHeight="Infinity">
+            <padding><Insets right="8" bottom="8"/></padding>
     <Label text="Clientes" styleClass="section-title"/>
     <!-- Búsqueda -->
     <HBox spacing="8" alignment="CENTER_LEFT">
-        <ComboBox fx:id="criterioBusqueda" prefWidth="150" promptText="Criterio"/>
+        <ComboBox fx:id="criterioBusqueda" prefWidth="150" promptText="Criterio" minWidth="0"/>
         <TextField fx:id="campoBusqueda" HBox.hgrow="ALWAYS" onAction="#buscar"
-                   promptText="Texto a buscar"/>
+                   promptText="Texto a buscar" minWidth="0"/>
         <Button text="Buscar" onAction="#buscar" styleClass="button-primary"/>
         <Button text="Listar todos" onAction="#listarTodos" styleClass="button-secondary"/>
     </HBox>
-    <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+
+
     <!-- Listado -->
-    <TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS" minHeight="180">
+    <TableView fx:id="tablaClientes" VBox.vgrow="ALWAYS" minHeight="180" minWidth="0">
         <placeholder>
             <Label text="No hay clientes para mostrar."/>
         </placeholder>
@@ -64,49 +69,51 @@
         </columns>
     </TableView>
     <!-- Formulario de alta (también se rellena al seleccionar una fila) -->
-    <VBox spacing="12" styleClass="form-card">
-        <Label fx:id="tituloFormulario" text="Alta de cliente" styleClass="form-title"/>
+    <VBox spacing="12" styleClass="form-card" minWidth="0">
+        <Label fx:id="tituloFormulario" text="Alta de cliente" styleClass="form-title" wrapText="true"/>
         <Label text="Los campos con * son obligatorios. El segundo apellido puede dejarse vacío."
                styleClass="hint-label" wrapText="true"/>
-        <GridPane hgap="12" vgap="10">
+        <GridPane hgap="12" vgap="10" minWidth="0">
             <columnConstraints>
-                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
-                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
-                <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS"/>
+                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS" minWidth="0"/>
             </columnConstraints>
-            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                <Label text="Nombre *" styleClass="field-label"/>
-                <TextField fx:id="campoNombre" promptText="Nombre" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0" minWidth="0">
+                <Label text="Nombre *" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoNombre" promptText="Nombre" maxWidth="Infinity" minWidth="0"/>
             </VBox>
-            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                <Label text="Primer apellido *" styleClass="field-label"/>
-                <TextField fx:id="campoApellido1" promptText="Primer apellido" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0" minWidth="0">
+                <Label text="Primer apellido *" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoApellido1" promptText="Primer apellido" maxWidth="Infinity" minWidth="0"/>
             </VBox>
-            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                <Label text="Segundo apellido" styleClass="field-label"/>
-                <TextField fx:id="campoApellido2" promptText="Opcional" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0" minWidth="0">
+                <Label text="Segundo apellido" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoApellido2" promptText="Opcional" maxWidth="Infinity" minWidth="0"/>
             </VBox>
-            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                <Label text="DNI *" styleClass="field-label"/>
-                <TextField fx:id="campoDni" promptText="12345678A" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1" minWidth="0">
+                <Label text="DNI *" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoDni" promptText="12345678A" maxWidth="Infinity" minWidth="0"/>
             </VBox>
-            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                <Label text="Teléfono *" styleClass="field-label"/>
-                <TextField fx:id="campoTelefono" promptText="9 cifras, sin empezar por 0" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1" minWidth="0">
+                <Label text="Teléfono *" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoTelefono" promptText="9 cifras, sin empezar por 0" maxWidth="Infinity" minWidth="0"/>
             </VBox>
-            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="1">
-                <Label text="Email *" styleClass="field-label"/>
-                <TextField fx:id="campoEmail" promptText="nombre@dominio.com" maxWidth="Infinity"/>
+            <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="1" minWidth="0">
+                <Label text="Email *" styleClass="field-label" wrapText="true"/>
+                <TextField fx:id="campoEmail" promptText="nombre@dominio.com" maxWidth="Infinity" minWidth="0"/>
             </VBox>
         </GridPane>
-        <HBox spacing="8">
-            <Button text="Registrar" onAction="#registrar" styleClass="button-primary"/>
-            <Button text="Modificar" onAction="#modificar" styleClass="button-secondary"/>
-            <Button text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
+        <FlowPane hgap="8" vgap="8" minWidth="0">
+                <Button fx:id="botonRegistrar" text="Registrar" onAction="#registrar" styleClass="button-primary"/>
+            <Button fx:id="botonModificar" text="Modificar" onAction="#modificar" styleClass="button-secondary"/>
+            <Button fx:id="botonEliminar" text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
             <Button text="Limpiar" onAction="#limpiarFormulario" styleClass="button-secondary"/>
             <padding>
                 <Insets top="4"/>
             </padding>
-        </HBox>
+        </FlowPane>
     </VBox>
-</VBox>
+        <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+    </VBox>
+</ScrollPane>

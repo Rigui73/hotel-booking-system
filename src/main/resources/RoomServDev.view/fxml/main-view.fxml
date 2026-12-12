@@ -11,19 +11,19 @@
 
     <!-- Menú lateral -->
     <left>
-        <VBox styleClass="sidebar" spacing="10" prefWidth="210">
+        <VBox styleClass="sidebar" spacing="10" prefWidth="210" minWidth="210" maxWidth="210">
             <Label text="RoomServDev" styleClass="sidebar-title"/>
-            <Button text="Clientes" onAction="#abrirClientes" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Hoteles" onAction="#abrirHoteles" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Habitaciones" onAction="#abrirHabitaciones" maxWidth="Infinity" styleClass="nav-button"/>
-            <Button text="Reservas" onAction="#abrirReservas" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button fx:id="navClientes" text="Clientes" onAction="#abrirClientes" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button fx:id="navHoteles" text="Hoteles" onAction="#abrirHoteles" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button fx:id="navHabitaciones" text="Habitaciones" onAction="#abrirHabitaciones" maxWidth="Infinity" styleClass="nav-button"/>
+            <Button fx:id="navReservas" text="Reservas" onAction="#abrirReservas" maxWidth="Infinity" styleClass="nav-button"/>
         </VBox>
     </left>
 
     <!-- Contenedor dinámico donde se cargan las subvistas -->
     <center>
-        <StackPane fx:id="contentArea" styleClass="content-area">
-            <Label text="Seleccione una opción del menú lateral" styleClass="welcome-label"/>
+        <StackPane fx:id="contentArea" styleClass="content-area" minWidth="0" minHeight="0">
+            <Label text="Selecciona una opción del menú lateral" styleClass="welcome-label" wrapText="true"/>
         </StackPane>
     </center>
 
