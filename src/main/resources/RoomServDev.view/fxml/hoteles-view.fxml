@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.*?>
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="RoomServDev.view.controller.HotelViewController"
+            fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" minWidth="0" minHeight="0" styleClass="clientes-view">
+    <content>
+        <VBox spacing="14" minWidth="0" maxWidth="Infinity" maxHeight="Infinity">
+            <padding><Insets right="8" bottom="8"/></padding>
+            <Label text="Hoteles" styleClass="section-title"/>
+            <HBox spacing="8" alignment="CENTER_LEFT" minWidth="0">
+                <ComboBox fx:id="criterioBusqueda" prefWidth="230" minWidth="180" promptText="Criterio"/>
+                <TextField fx:id="campoBusqueda" HBox.hgrow="ALWAYS" minWidth="0" onAction="#buscar"/>
+                <Button text="Buscar" onAction="#buscar" styleClass="button-primary" minWidth="-Infinity"/>
+                <Button text="Listar todos" onAction="#actualizarListado" styleClass="button-secondary" minWidth="-Infinity"/>
+            </HBox>
+
+
+            <TableView fx:id="tablaHoteles" VBox.vgrow="ALWAYS" minHeight="180" prefHeight="220" minWidth="0">
+                <placeholder><Label text="No hay hoteles para mostrar."/></placeholder>
+                <columns>
+                    <TableColumn text="ID" prefWidth="50" minWidth="40">
+                        <cellValueFactory><PropertyValueFactory property="idHotel"/></cellValueFactory>
+                    </TableColumn>
+                    <TableColumn text="Nombre" prefWidth="150" minWidth="70">
+                        <cellValueFactory><PropertyValueFactory property="nombre"/></cellValueFactory>
+                    </TableColumn>
+                    <TableColumn text="Dirección" prefWidth="200" minWidth="80">
+                        <cellValueFactory><PropertyValueFactory property="direccion"/></cellValueFactory>
+                    </TableColumn>
+                    <TableColumn text="Ciudad" prefWidth="120" minWidth="60">
+                        <cellValueFactory><PropertyValueFactory property="ciudad"/></cellValueFactory>
+                    </TableColumn>
+                    <TableColumn text="Teléfono" prefWidth="110" minWidth="95">
+                        <cellValueFactory><PropertyValueFactory property="telefono"/></cellValueFactory>
+                    </TableColumn>
+                </columns>
+            </TableView>
+            <VBox spacing="12" styleClass="form-card" minWidth="0">
+                <Label fx:id="tituloFormulario" text="Alta de hotel" styleClass="form-title" wrapText="true"/>
+                <Label text="Los campos con * son obligatorios. El nombre no puede cambiarse al modificar."
+                       wrapText="true" styleClass="hint-label"/>
+                <GridPane hgap="12" vgap="10" minWidth="0">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                        <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                        <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS" minWidth="0"/>
+                    </columnConstraints>
+                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0" minWidth="0">
+                        <Label text="Nombre *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoNombre" promptText="Nombre del hotel" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0" GridPane.columnSpan="2" minWidth="0">
+                        <Label text="Dirección *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoDireccion" promptText="Dirección" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1" minWidth="0">
+                        <Label text="Ciudad *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoCiudad" promptText="Ciudad" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="1" minWidth="0">
+                        <Label text="Teléfono *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoTelefono" promptText="9 cifras, sin empezar por 0" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                </GridPane>
+                <FlowPane hgap="8" vgap="8" minWidth="0"><padding><Insets top="4"/></padding>
+                    <Button fx:id="botonRegistrar" text="Registrar" onAction="#registrar" styleClass="button-primary"/>
+                    <Button fx:id="botonModificar" text="Modificar" onAction="#modificar" styleClass="button-secondary"/>
+                    <Button fx:id="botonEliminar" text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
+                    <Button text="Limpiar" onAction="#limpiarFormulario" styleClass="button-secondary"/>
+                </FlowPane>
+                <Label text="El filtro de habitaciones operativas no comprueba disponibilidad por fechas."
+                       wrapText="true" styleClass="hint-label"/>
+            </VBox>
+            <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+    </VBox>
+    </content>
+</ScrollPane>

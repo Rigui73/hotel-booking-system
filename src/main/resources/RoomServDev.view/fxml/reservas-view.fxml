@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.control.cell.PropertyValueFactory?>
+<?import javafx.scene.layout.*?>
+<ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="RoomServDev.view.controller.ReservaViewController"
+            fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" minWidth="0" minHeight="0" styleClass="clientes-view">
+    <content>
+        <VBox spacing="14" minWidth="0" maxWidth="Infinity" maxHeight="Infinity">
+            <padding><Insets right="8" bottom="8"/></padding>
+            <Label text="Reservas" styleClass="section-title"/>
+            <HBox spacing="8" alignment="CENTER_LEFT" minWidth="0">
+                <ComboBox fx:id="criterioBusqueda" prefWidth="150" minWidth="150" promptText="Criterio"/>
+                <ComboBox fx:id="clienteBusqueda" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="0" prefWidth="180" promptText="Cliente"/>
+                <ComboBox fx:id="hotelBusqueda" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="0" prefWidth="180" promptText="Hotel"/>
+                <TextField fx:id="idBusqueda" HBox.hgrow="ALWAYS" minWidth="0" prefWidth="180" promptText="ID de reserva" onAction="#buscar"/>
+                <Button text="Buscar" onAction="#buscar" styleClass="button-primary" minWidth="-Infinity"/>
+                <Button text="Listar todos" onAction="#actualizarListado" styleClass="button-secondary" minWidth="-Infinity"/>
+            </HBox>
+
+
+            <TableView fx:id="tablaReservas" VBox.vgrow="ALWAYS" minHeight="180" prefHeight="220" minWidth="0">
+                <placeholder><Label text="No hay reservas para mostrar."/></placeholder>
+                <columns>
+                    <TableColumn text="ID" prefWidth="55"><cellValueFactory><PropertyValueFactory property="idReserva"/></cellValueFactory></TableColumn>
+                    <TableColumn fx:id="columnaCliente" text="Cliente" prefWidth="240"/>
+                    <TableColumn text="Hotel" prefWidth="150"><cellValueFactory><PropertyValueFactory property="nombreHotel"/></cellValueFactory></TableColumn>
+                    <TableColumn text="Habitación" prefWidth="90"><cellValueFactory><PropertyValueFactory property="numHabitacion"/></cellValueFactory></TableColumn>
+                    <TableColumn text="Entrada" prefWidth="110"><cellValueFactory><PropertyValueFactory property="fechaEntrada"/></cellValueFactory></TableColumn>
+                    <TableColumn text="Salida" prefWidth="110"><cellValueFactory><PropertyValueFactory property="fechaSalida"/></cellValueFactory></TableColumn>
+                    <TableColumn fx:id="columnaNoches" text="Noches" prefWidth="70"/>
+                    <TableColumn text="Huéspedes" prefWidth="90"><cellValueFactory><PropertyValueFactory property="numHuespedes"/></cellValueFactory></TableColumn>
+                    <TableColumn text="Importe (€)" prefWidth="110"><cellValueFactory><PropertyValueFactory property="importeTotal"/></cellValueFactory></TableColumn>
+                    <TableColumn fx:id="columnaEstado" text="Estado" prefWidth="95"/>
+                </columns>
+            </TableView>
+            <VBox spacing="12" styleClass="form-card" minWidth="0">
+                <Label fx:id="tituloFormulario" text="Alta de reserva" styleClass="form-title" wrapText="true"/>
+                <Label text="Los campos con * son obligatorios. La disponibilidad por fechas se comprueba al guardar."
+                       wrapText="true" styleClass="hint-label"/>
+                <GridPane hgap="12" vgap="10" minWidth="0">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                        <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS" minWidth="0"/>
+                        <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS" minWidth="0"/>
+                    </columnConstraints>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="0" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                        <Label text="Cliente *" styleClass="field-label" wrapText="true"/>
+                        <ComboBox fx:id="campoCliente" promptText="Selecciona un cliente" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="0" GridPane.columnIndex="2">
+                        <Label text="Hotel *" styleClass="field-label" wrapText="true"/>
+                        <ComboBox fx:id="campoHotel" promptText="Selecciona un hotel" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="1" GridPane.columnIndex="0" GridPane.columnSpan="2">
+                        <Label text="Habitación operativa *" styleClass="field-label" wrapText="true"/>
+                        <ComboBox fx:id="campoHabitacion" promptText="Selecciona una habitación del hotel" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="2" GridPane.columnIndex="0">
+                        <Label text="Entrada *" styleClass="field-label" wrapText="true"/>
+                        <DatePicker fx:id="campoEntrada" promptText="aaaa-mm-dd" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="2" GridPane.columnIndex="1">
+                        <Label text="Salida *" styleClass="field-label" wrapText="true"/>
+                        <DatePicker fx:id="campoSalida" promptText="aaaa-mm-dd" maxWidth="Infinity" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="1" GridPane.columnIndex="2">
+                        <Label text="Huéspedes *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoHuespedes" promptText="Entero positivo" minWidth="0"/>
+                    </VBox>
+                    <VBox spacing="4" minWidth="0" GridPane.rowIndex="2" GridPane.columnIndex="2">
+                        <Label fx:id="etiquetaNoches" text="Noches: —"/>
+                        <Label fx:id="estadoReserva" text="Nueva reserva" styleClass="hint-label" wrapText="true"/>
+                    </VBox>
+                </GridPane>
+                <Label fx:id="etiquetaImporte" text="Importe pendiente de confirmar." wrapText="true" styleClass="hint-label"/>
+                <FlowPane hgap="8" vgap="8" minWidth="0">
+                    <padding><Insets top="4"/></padding>
+                    <Button fx:id="botonRegistrar" text="Registrar" onAction="#registrar" styleClass="button-primary"/>
+                    <Button fx:id="botonModificar" text="Modificar" onAction="#modificar" styleClass="button-secondary"/>
+                    <Button fx:id="botonEliminar" text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
+                    <Button text="Limpiar" onAction="#limpiarFormulario" styleClass="button-secondary"/>
+                    <Button fx:id="botonCancelar" text="Cancelar reserva" onAction="#cancelar" styleClass="button-secondary"/>
+                </FlowPane>
+            </VBox>
+            <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+    </VBox>
+    </content>
+</ScrollPane>

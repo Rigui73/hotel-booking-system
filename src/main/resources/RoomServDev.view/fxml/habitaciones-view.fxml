@@ -12,46 +12,47 @@
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- Vista de habitaciones: listado por hotel, consulta de disponibilidad, detalles y alta -->
 <ScrollPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="RoomServDev.view.controller.HabitacionViewController"
-            fitToWidth="true" styleClass="clientes-view"
-            maxWidth="Infinity" maxHeight="Infinity">
+            fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" minWidth="0" minHeight="0" styleClass="clientes-view">
 
-    <VBox spacing="14">
+    <VBox spacing="14" minWidth="0">
         <padding>
-            <Insets right="8"/>
+            <Insets right="8" bottom="8"/>
         </padding>
 
         <Label text="Habitaciones" styleClass="section-title"/>
 
-        <!-- Hotel y filtro del listado -->
-        <HBox spacing="8" alignment="CENTER_LEFT">
+        <!-- Hotel, tipo y fechas siguen siendo filtros combinables. -->
+        <HBox spacing="8" alignment="CENTER_LEFT" minWidth="0">
             <Label text="Hotel" styleClass="field-label"/>
-            <ComboBox fx:id="comboHotel" prefWidth="280" promptText="Selecciona un hotel"/>
+            <ComboBox fx:id="comboHotel" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="0" promptText="Selecciona un hotel"/>
+        </HBox>
+        <HBox spacing="8" alignment="CENTER_LEFT" minWidth="0">
             <Label text="Mostrar" styleClass="field-label"/>
-            <ComboBox fx:id="comboFiltro" prefWidth="150"/>
-            <Button text="Actualizar" onAction="#actualizarListado" styleClass="button-secondary"/>
+            <ComboBox fx:id="comboFiltro" HBox.hgrow="ALWAYS" maxWidth="Infinity" minWidth="0"/>
+            <Button text="Actualizar listado" onAction="#actualizarListado" styleClass="button-secondary" minWidth="-Infinity"/>
         </HBox>
-
-        <!-- Consulta de disponibilidad por fechas -->
-        <HBox spacing="8" alignment="CENTER_LEFT">
-            <Label text="Libres entre" styleClass="field-label"/>
-            <DatePicker fx:id="fechaEntrada" prefWidth="150" promptText="Entrada"/>
-            <Label text="y" styleClass="field-label"/>
-            <DatePicker fx:id="fechaSalida" prefWidth="150" promptText="Salida"/>
-            <Button text="Consultar disponibilidad" onAction="#consultarDisponibilidad"
-                    styleClass="button-primary"/>
+        <FlowPane hgap="8" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+            <VBox spacing="4" minWidth="0">
+                <Label text="Entrada" styleClass="field-label"/>
+                <DatePicker fx:id="fechaEntrada" prefWidth="160" minWidth="0" promptText="aaaa-mm-dd"/>
+            </VBox>
+            <VBox spacing="4" minWidth="0">
+                <Label text="Salida" styleClass="field-label"/>
+                <DatePicker fx:id="fechaSalida" prefWidth="160" minWidth="0" promptText="aaaa-mm-dd"/>
+            </VBox>
+            <Button text="Consultar libres por fechas" onAction="#consultarDisponibilidad" styleClass="button-primary"/>
             <Button text="Quitar fechas" onAction="#quitarFiltroFechas" styleClass="button-secondary"/>
-        </HBox>
-
-        <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
+        </FlowPane>
 
         <!-- Listado + detalles de la habitación seleccionada -->
-        <HBox spacing="14" VBox.vgrow="ALWAYS">
-            <TableView fx:id="tablaHabitaciones" HBox.hgrow="ALWAYS" minHeight="220" prefHeight="260">
+        <VBox spacing="14" VBox.vgrow="ALWAYS" minWidth="0">
+            <TableView fx:id="tablaHabitaciones" VBox.vgrow="ALWAYS" minHeight="180" prefHeight="220" minWidth="0">
                 <placeholder>
                     <Label text="Selecciona un hotel para ver sus habitaciones."/>
                 </placeholder>
@@ -60,107 +61,108 @@
                     <TableColumn fx:id="colTipo" text="Tipo" prefWidth="100"/>
                     <TableColumn fx:id="colCapacidad" text="Capacidad" prefWidth="90"/>
                     <TableColumn fx:id="colPrecio" text="Precio / noche" prefWidth="120"/>
-                    <TableColumn fx:id="colDisponible" text="Disponible" prefWidth="100"/>
+                    <TableColumn fx:id="colDisponible" text="Operativa" prefWidth="100"/>
                 </columns>
             </TableView>
 
-            <VBox spacing="8" styleClass="form-card" prefWidth="290" minWidth="250">
-                <Label fx:id="detalleTitulo" text="Detalles de la habitación" styleClass="form-title"/>
+            <VBox spacing="8" styleClass="form-card" maxWidth="Infinity" minWidth="0">
+                <Label fx:id="detalleTitulo" text="Detalles de la habitación" styleClass="form-title" wrapText="true"/>
                 <Label fx:id="detalleTexto" wrapText="true"
                        text="Selecciona una habitación de la tabla para ver sus detalles."
                        styleClass="hint-label"/>
             </VBox>
-        </HBox>
+        </VBox>
 
         <!-- Formulario: alta de habitación (al seleccionar una fila, permite modificarla) -->
-        <VBox spacing="12" styleClass="form-card">
-            <Label fx:id="tituloFormulario" text="Alta de habitación" styleClass="form-title"/>
-            <Label text="Los campos con * son obligatorios. Al seleccionar una habitación solo se pueden modificar la capacidad, el precio y la disponibilidad."
+        <VBox spacing="12" styleClass="form-card" minWidth="0">
+            <Label fx:id="tituloFormulario" text="Alta de habitación" styleClass="form-title" wrapText="true"/>
+            <Label text="Los campos con * son obligatorios. Al seleccionar una habitación solo se pueden modificar la capacidad, el precio y el estado operativo."
                    styleClass="hint-label" wrapText="true"/>
 
             <!-- Datos comunes a todos los tipos -->
-            <GridPane hgap="12" vgap="10">
+            <GridPane hgap="12" vgap="10" minWidth="0">
                 <columnConstraints>
-                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
-                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS"/>
+                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS" minWidth="0"/>
+                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS" minWidth="0"/>
+                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS" minWidth="0"/>
+                    <ColumnConstraints percentWidth="25" hgrow="ALWAYS" minWidth="0"/>
                 </columnConstraints>
-                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                    <Label text="Número *" styleClass="field-label"/>
-                    <TextField fx:id="campoNumero" promptText="Ej. 101" maxWidth="Infinity"/>
+                <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0" minWidth="0">
+                    <Label text="Número *" styleClass="field-label" wrapText="true"/>
+                    <TextField fx:id="campoNumero" promptText="Ej. 101" maxWidth="Infinity" minWidth="0"/>
                 </VBox>
-                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                    <Label text="Tipo *" styleClass="field-label"/>
-                    <ComboBox fx:id="comboTipo" maxWidth="Infinity"/>
+                <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0" minWidth="0">
+                    <Label text="Tipo *" styleClass="field-label" wrapText="true"/>
+                    <ComboBox fx:id="comboTipo" maxWidth="Infinity" minWidth="0"/>
                 </VBox>
-                <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                    <Label text="Capacidad (personas) *" styleClass="field-label"/>
-                    <TextField fx:id="campoCapacidad" promptText="De 1 a 10" maxWidth="Infinity"/>
+                <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0" minWidth="0">
+                    <Label text="Capacidad (personas) *" styleClass="field-label" wrapText="true"/>
+                    <TextField fx:id="campoCapacidad" promptText="Entero positivo" maxWidth="Infinity" minWidth="0"/>
                 </VBox>
-                <VBox spacing="4" GridPane.columnIndex="3" GridPane.rowIndex="0">
-                    <Label text="Precio por noche (€) *" styleClass="field-label"/>
-                    <TextField fx:id="campoPrecio" promptText="Ej. 85,50" maxWidth="Infinity"/>
+                <VBox spacing="4" GridPane.columnIndex="3" GridPane.rowIndex="0" minWidth="0">
+                    <Label text="Precio por noche (€) *" styleClass="field-label" wrapText="true"/>
+                    <TextField fx:id="campoPrecio" promptText="Ej. 85,50" maxWidth="Infinity" minWidth="0"/>
                 </VBox>
-                <CheckBox fx:id="checkDisponible" text="Disponible para reservar" selected="true"
+                <CheckBox fx:id="checkDisponible" text="Habitación operativa" selected="true"
                           GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2"/>
             </GridPane>
 
             <!-- Datos propios de cada tipo: solo se muestra el panel del tipo elegido -->
-            <VBox fx:id="panelSimple" spacing="8">
-                <Label text="Datos de la habitación simple" styleClass="field-label"/>
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <VBox spacing="4">
-                        <Label text="Medida de la cama *" styleClass="field-label"/>
-                        <TextField fx:id="campoMedidaCama" promptText="Ej. 90x200" prefWidth="160"/>
+            <VBox fx:id="panelSimple" spacing="8" minWidth="0">
+                <Label text="Datos de la habitación simple" styleClass="field-label" wrapText="true"/>
+                <FlowPane hgap="12" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+                    <VBox spacing="4" minWidth="0">
+                        <Label text="Medida de la cama *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoMedidaCama" promptText="Ej. 90x200" prefWidth="160" minWidth="0"/>
                     </VBox>
                     <CheckBox fx:id="checkEscritorio" text="Tiene escritorio"/>
-                </HBox>
+                </FlowPane>
             </VBox>
 
-            <VBox fx:id="panelDoble" spacing="8">
-                <Label text="Datos de la habitación doble" styleClass="field-label"/>
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <VBox spacing="4">
-                        <Label text="Tipo de cama *" styleClass="field-label"/>
-                        <TextField fx:id="campoTipoCama" promptText="Ej. Matrimonio" prefWidth="160"/>
+            <VBox fx:id="panelDoble" spacing="8" minWidth="0">
+                <Label text="Datos de la habitación doble" styleClass="field-label" wrapText="true"/>
+                <FlowPane hgap="12" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+                    <VBox spacing="4" minWidth="0">
+                        <Label text="Tipo de cama *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoTipoCama" promptText="Ej. Matrimonio" prefWidth="160" minWidth="0"/>
                     </VBox>
                     <CheckBox fx:id="checkSupletoria" text="Cama supletoria"/>
-                    <VBox spacing="4">
-                        <Label text="Suplemento supletoria (€)" styleClass="field-label"/>
-                        <TextField fx:id="campoSuplemento" promptText="Ej. 25" prefWidth="140"/>
+                    <VBox spacing="4" minWidth="0">
+                        <Label text="Suplemento supletoria (€)" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoSuplemento" promptText="Ej. 25" prefWidth="140" minWidth="0"/>
                     </VBox>
                     <CheckBox fx:id="checkBalcon" text="Balcón"/>
-                </HBox>
+                </FlowPane>
             </VBox>
 
-            <VBox fx:id="panelSuite" spacing="8">
-                <Label text="Datos de la suite" styleClass="field-label"/>
-                <HBox spacing="12" alignment="CENTER_LEFT">
-                    <VBox spacing="4">
-                        <Label text="Nº de ambientes *" styleClass="field-label"/>
-                        <TextField fx:id="campoAmbientes" promptText="De 1 a 10" prefWidth="120"/>
+            <VBox fx:id="panelSuite" spacing="8" minWidth="0">
+                <Label text="Datos de la suite" styleClass="field-label" wrapText="true"/>
+                <FlowPane hgap="12" vgap="8" alignment="CENTER_LEFT" minWidth="0">
+                    <VBox spacing="4" minWidth="0">
+                        <Label text="Nº de ambientes *" styleClass="field-label" wrapText="true"/>
+                        <TextField fx:id="campoAmbientes" promptText="Entero positivo" prefWidth="120" minWidth="0"/>
                     </VBox>
                     <CheckBox fx:id="checkJacuzzi" text="Jacuzzi"/>
                     <CheckBox fx:id="checkSpa" text="Spa"/>
                     <CheckBox fx:id="checkTerraza" text="Terraza"/>
-                </HBox>
-                <VBox spacing="4">
-                    <Label text="Otros servicios" styleClass="field-label"/>
-                    <TextField fx:id="campoOtrosServicios" promptText="Opcional" maxWidth="Infinity"/>
+                </FlowPane>
+                <VBox spacing="4" minWidth="0">
+                    <Label text="Otros servicios" styleClass="field-label" wrapText="true"/>
+                    <TextField fx:id="campoOtrosServicios" promptText="Opcional" maxWidth="Infinity" minWidth="0"/>
                 </VBox>
             </VBox>
 
-            <HBox spacing="8">
-                <Button fx:id="botonCrear" text="Crear habitación" onAction="#crear" styleClass="button-primary"/>
-                <Button fx:id="botonModificar" text="Guardar cambios" onAction="#modificar"
+            <FlowPane hgap="8" vgap="8" minWidth="0">
+                <Button fx:id="botonCrear" text="Registrar" onAction="#crear" styleClass="button-primary"/>
+                <Button fx:id="botonModificar" text="Modificar" onAction="#modificar"
                         styleClass="button-secondary"/>
                 <Button fx:id="botonEliminar" text="Eliminar" onAction="#eliminar" styleClass="button-danger"/>
                 <Button text="Limpiar" onAction="#limpiarFormulario" styleClass="button-secondary"/>
                 <padding>
                     <Insets top="4"/>
                 </padding>
-            </HBox>
+            </FlowPane>
         </VBox>
+        <Label fx:id="etiquetaEstado" wrapText="true" styleClass="status-ok"/>
     </VBox>
 </ScrollPane>

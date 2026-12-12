@@ -1,5 +1,7 @@
 package RoomServDev.view.controller;
 
+import java.util.List;
+
 import RoomServDev.controller.ControladorClientes;
 import RoomServDev.controller.ControladorHabitaciones;
 import RoomServDev.controller.ControladorHoteles;
@@ -13,14 +15,14 @@ import RoomServDev.model.ValidacionException;
 import RoomServDev.util.AlertUtils;
 import RoomServDev.util.Validador;
 import RoomServDev.view.VistaControlable;
-import jakarta.persistence.Table;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.*;
-import org.w3c.dom.Text;
-
-import java.util.List;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 
 public class ClienteViewController implements VistaControlable {
     private static final String CRITERIO_DNI = "DNI";
@@ -49,15 +51,22 @@ public class ClienteViewController implements VistaControlable {
     private TextField campoTelefono;
     @FXML
     private TextField campoEmail;
+    @FXML
+    private Button botonRegistrar;
+    @FXML
+    private Button botonModificar;
+    @FXML
+    private Button botonEliminar;
 
     private final ObservableList<Cliente> clientes = FXCollections.observableArrayList();
 
     private ControladorClientes controladorClientes;
 
+    // Cliente no tiene ID interno: se conserva su clave original, nunca el texto editable.
     private String dniOriginal;
 
     @FXML
-    private void initialize(){
+    private void initialize() {
         criterioBusqueda.setItems(FXCollections.observableArrayList(
                 CRITERIO_DNI, CRITERIO_APELLIDOS, CRITERIO_EMAIL));
         criterioBusqueda.setValue(CRITERIO_APELLIDOS);
@@ -65,58 +74,61 @@ public class ClienteViewController implements VistaControlable {
         actualizarPromptBusqueda(CRITERIO_APELLIDOS);
 
         tablaClientes.setItems(clientes);
-        tablaClientes.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);
+        tablaClientes.setColumnResizePolicy(TableView.UNCONSTRAINED_RESIZE_POLICY);
         tablaClientes.getSelectionModel().selectedItemProperty().addListener((obs, anterior, cliente) -> {
-            if (cliente != null){
+            if (cliente != null) {
                 cargarEnFormulario(cliente);
+            } else if (dniOriginal != null) {
+                limpiarFormulario();
             }
+            actualizarAcciones();
         });
 
-        for (TextField campo : camposFormulario()){
-            campo.textProperty().addListener((obs, anterior, actual) ->
-                    campo.getStyleClass().remove("field-error"));
+        for (TextField campo : camposFormulario()) {
+            campo.textProperty().addListener((obs, anterior, actual) -> campo.getStyleClass().remove("field-error"));
         }
+        actualizarAcciones();
     }
 
     @Override
     public void setControladores(ControladorClientes clientes,
-                                 ControladorHoteles hoteles,
-                                 ControladorHabitaciones habitaciones,
-                                 ControladorReservas reservas) {
+            ControladorHoteles hoteles,
+            ControladorHabitaciones habitaciones,
+            ControladorReservas reservas) {
         this.controladorClientes = clientes;
+        actualizarAcciones();
         listarTodos();
     }
 
     @FXML
-    private void registrar(){
+    private void registrar() {
         if (!controladorListo() || !formularioEsAlta()) {
             return;
         }
         DatosFormulario datos = leerFormulario();
-        if (datos == null){
+        if (datos == null) {
             return;
         }
         try {
             controladorClientes.crearCliente(
                     datos.nombre(), datos.apellido1(), datos.apellido2(), datos.dni(),
                     datos.telefono(), datos.email());
-            notificarExito("Cliente registrado", "El cliente se ha dado de alta correctamente.");
-            limpiarFormulario();
-            listarTodos();
-            mostrarEstado("Cliente registrado correctamente.", false);
         } catch (ClienteDuplicadoException e) {
             notificarError("Cliente duplicado", e.getMessage());
+            return;
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("Cliente registrado", "El cliente se ha dado de alta correctamente.", null);
     }
 
     @FXML
-    private void modificar(){
-        if (!controladorListo()){
+    private void modificar() {
+        if (!controladorListo()) {
             return;
         }
-        if (dniOriginal == null) {
+        if (dniOriginal == null || tablaClientes.getSelectionModel().getSelectedItem() == null) {
             AlertUtils.mostrarAdvertencia("Sin selección", "Selecciona un cliente de la tabla para modificarlo.");
             return;
         }
@@ -126,28 +138,25 @@ public class ClienteViewController implements VistaControlable {
         }
         try {
             controladorClientes.editarCliente(
-                    dniOriginal, datos.dni(),datos.nombre(), datos.apellido1(), datos.apellido2(),
+                    dniOriginal, datos.dni(), datos.nombre(), datos.apellido1(), datos.apellido2(),
                     datos.telefono(), datos.email());
-            notificarExito("Cliente modificado", "Los datos del cliente se han actualizado correctamente.");
-            String dniActualizado = datos.dni();
-            dniOriginal = dniActualizado;
-            listarTodos();
-            seleccionarPorDni(dniActualizado);
-            mostrarEstado("Cliente modificado correctamente", false);
         } catch (ClienteDuplicadoException e) {
             notificarError("Cliente duplicado", e.getMessage());
+            return;
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("Cliente modificado", "Los datos del cliente se han actualizado correctamente.", datos.dni());
     }
 
     @FXML
-    private void eliminar(){
-        if (!controladorListo()){
+    private void eliminar() {
+        if (!controladorListo()) {
             return;
         }
         Cliente seleccionado = tablaClientes.getSelectionModel().getSelectedItem();
-        if (seleccionado == null){
+        if (seleccionado == null) {
             AlertUtils.mostrarAdvertencia("Sin selección", "Selecciona un cliente para eliminarlo.");
             return;
         }
@@ -159,19 +168,18 @@ public class ClienteViewController implements VistaControlable {
         }
         try {
             controladorClientes.eliminarCliente(seleccionado.getDni());
-            notificarExito("Cliente eliminado", "El cliente se ha eliminado correctamente.");
-            limpiarFormulario();
-            listarTodos();
-            mostrarEstado("Cliente eliminado correctamente.", false);
         } catch (ClienteConReservaException e) {
             notificarError("No se puede eliminar", e.getMessage());
+            return;
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("Cliente eliminado", "El cliente se ha eliminado correctamente.", null);
     }
 
     @FXML
-    private void buscar(){
+    private void buscar() {
         if (!controladorListo()) {
             return;
         }
@@ -188,13 +196,13 @@ public class ClienteViewController implements VistaControlable {
             return;
         }
         try {
-            switch (criterio){
+            switch (criterio) {
                 case CRITERIO_DNI -> buscarPorDni(texto);
                 case CRITERIO_EMAIL -> buscarPorEmail(texto);
                 case CRITERIO_APELLIDOS -> buscarPorApellidos(texto);
                 default -> AlertUtils.mostrarAdvertencia("Búsqueda", "Criterio de búsqueda no válido.");
             }
-        } catch (RuntimeException e){
+        } catch (RuntimeException e) {
             notificarFallo(e);
         }
     }
@@ -205,10 +213,32 @@ public class ClienteViewController implements VistaControlable {
             return;
         }
         try {
-            mostrarResultados(controladorClientes.listarClientes());
+            recargarListado();
         } catch (RuntimeException e) {
             notificarFallo(e);
         }
+    }
+
+    private void recargarListado() {
+        mostrarResultados(controladorClientes.listarClientes());
+    }
+
+    private void finalizarOperacion(String titulo, String mensaje, String dniActualizado) {
+        limpiarFormulario();
+        try {
+            recargarListado();
+            if (dniActualizado != null) {
+                seleccionarPorDni(dniActualizado);
+            }
+        } catch (RuntimeException e) {
+            limpiarFormulario();
+            clientes.clear();
+            notificarError("Operación realizada; listado sin actualizar", mensaje
+                    + " No se pudo actualizar el listado. Pulsa Listar todos. "
+                    + (e.getMessage() == null ? "Se ha producido un error inesperado." : e.getMessage()));
+            return;
+        }
+        notificarExito(titulo, mensaje + " Listado actualizado.");
     }
 
     @FXML
@@ -220,6 +250,7 @@ public class ClienteViewController implements VistaControlable {
         dniOriginal = null;
         tituloFormulario.setText("Alta de cliente");
         tablaClientes.getSelectionModel().clearSelection();
+        actualizarAcciones();
     }
 
     private void buscarPorDni(String dni) {
@@ -266,13 +297,26 @@ public class ClienteViewController implements VistaControlable {
     }
 
     private void mostrarResultados(List<Cliente> lista) {
+        String dniSeleccionado = dniOriginal;
+        limpiarFormulario();
         clientes.setAll(lista);
+        if (dniSeleccionado != null) {
+            seleccionarPorDni(dniSeleccionado);
+        }
         if (lista.isEmpty()) {
             mostrarEstado("No hay clientes para mostrar.", false);
         } else {
             mostrarEstado("Se muestran " + lista.size()
                     + (lista.size() == 1 ? " cliente." : " clientes."), false);
         }
+    }
+
+    private void actualizarAcciones() {
+        boolean listo = controladorClientes != null;
+        boolean editando = dniOriginal != null && tablaClientes.getSelectionModel().getSelectedItem() != null;
+        botonRegistrar.setDisable(!listo || editando);
+        botonModificar.setDisable(!listo || !editando);
+        botonEliminar.setDisable(!listo || !editando);
     }
 
     private DatosFormulario leerFormulario() {
@@ -463,6 +507,6 @@ public class ClienteViewController implements VistaControlable {
     }
 
     private record DatosFormulario(String nombre, String apellido1, String apellido2,
-                                   String dni, int telefono, String email) {
+            String dni, int telefono, String email) {
     }
 }

@@ -36,6 +36,8 @@ import javafx.util.StringConverter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.util.List;
 import java.util.function.UnaryOperator;
 
@@ -53,23 +55,21 @@ public class HabitacionViewController implements VistaControlable {
     private static final String FILTRO_SIMPLES = "Simples";
     private static final String FILTRO_DOBLES = "Dobles";
     private static final String FILTRO_SUITES = "Suites";
-    private static final String FILTRO_DISPONIBLES = "Disponibles";
+    private static final String FILTRO_DISPONIBLES = "Operativas";
 
     private static final String TIPO_SIMPLE = "Simple";
     private static final String TIPO_DOBLE = "Doble";
     private static final String TIPO_SUITE = "Suite";
 
-    // Límites de las validaciones numéricas
-    private static final int NUMERO_MAXIMO = 9999;
-    private static final int CAPACIDAD_MAXIMA = 10;
-    private static final int AMBIENTES_MAXIMOS = 10;
     /** Máximo que admite una columna DECIMAL(8,2) de MySQL. */
     private static final BigDecimal IMPORTE_MAXIMO = new BigDecimal("999999.99");
     private static final int MAX_MEDIDA_CAMA = 20;
     private static final int MAX_TIPO_CAMA = 30;
     private static final int MAX_OTROS_SERVICIOS = 255;
 
-    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_FECHA = DateTimeFormatter.ISO_LOCAL_DATE;
+    private static final DateTimeFormatter FECHA_MANUAL = DateTimeFormatter.ofPattern("dd/MM/uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     // ********* Elementos del FXML *********
 
@@ -138,6 +138,8 @@ public class HabitacionViewController implements VistaControlable {
         configurarTabla();
         configurarDesplegables();
         configurarValidacionesNumericas();
+        configurarFecha(fechaEntrada);
+        configurarFecha(fechaSalida);
 
         // Al escribir en un campo marcado con error, se quita la marca
         for (TextField campo : camposTexto()) {
@@ -176,6 +178,8 @@ public class HabitacionViewController implements VistaControlable {
             if (habitacion != null) {
                 mostrarDetalles(habitacion);
                 cargarEnFormulario(habitacion);
+            } else if (habitacionSeleccionada != null) {
+                limpiarFormulario();
             }
         });
     }
@@ -211,15 +215,15 @@ public class HabitacionViewController implements VistaControlable {
      * importes), de modo que el usuario no puede introducir letras por error.
      */
     private void configurarValidacionesNumericas() {
-        campoNumero.setTextFormatter(new TextFormatter<>(soloEnteros(4)));
-        campoCapacidad.setTextFormatter(new TextFormatter<>(soloEnteros(2)));
-        campoAmbientes.setTextFormatter(new TextFormatter<>(soloEnteros(2)));
+        campoNumero.setTextFormatter(new TextFormatter<>(soloEnteros()));
+        campoCapacidad.setTextFormatter(new TextFormatter<>(soloEnteros()));
+        campoAmbientes.setTextFormatter(new TextFormatter<>(soloEnteros()));
         campoPrecio.setTextFormatter(new TextFormatter<>(soloImportes()));
         campoSuplemento.setTextFormatter(new TextFormatter<>(soloImportes()));
     }
 
-    private static UnaryOperator<TextFormatter.Change> soloEnteros(int maxCifras) {
-        return cambio -> cambio.getControlNewText().matches("\\d{0," + maxCifras + "}") ? cambio : null;
+    private static UnaryOperator<TextFormatter.Change> soloEnteros() {
+        return cambio -> cambio.getControlNewText().matches("[0-9]*") ? cambio : null;
     }
 
     private static UnaryOperator<TextFormatter.Change> soloImportes() {
@@ -260,44 +264,66 @@ public class HabitacionViewController implements VistaControlable {
         if (controladorHabitaciones == null) {
             return;
         }
-        Hotel hotel = comboHotel.getValue();
-        if (hotel == null) {
-            habitaciones.clear();
-            mostrarDetalles(null);
-            return;
-        }
         try {
-            List<Habitacion> lista;
-            String descripcion;
-            if (entradaConsultada != null) {
-                lista = controladorHabitaciones.listarHabitacionesLibres(hotel, entradaConsultada, salidaConsultada);
-                descripcion = "libres del " + entradaConsultada.format(FORMATO_FECHA)
-                        + " al " + salidaConsultada.format(FORMATO_FECHA);
-            } else {
-                String filtro = comboFiltro.getValue() == null ? FILTRO_TODAS : comboFiltro.getValue();
-                lista = switch (filtro) {
-                    case FILTRO_SIMPLES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 1);
-                    case FILTRO_DOBLES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 2);
-                    case FILTRO_SUITES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 3);
-                    case FILTRO_DISPONIBLES -> controladorHabitaciones.listarHabitacionesDisponibles(hotel);
-                    default -> controladorHabitaciones.listarHabitaciones(hotel);
-                };
-                descripcion = FILTRO_TODAS.equals(filtro) ? "en total" : "(" + filtro.toLowerCase() + ")";
-            }
-            mostrarResultados(lista, hotel, descripcion);
+            cargarListado();
         } catch (RuntimeException e) {
+            limpiarFormulario();
+            habitaciones.clear();
+            tablaHabitaciones.setPlaceholder(new Label("Consulta no realizada. Pulsa Actualizar listado para reintentar."));
             notificarFallo(e);
         }
     }
 
+    /** Propaga el error para distinguir una consulta fallida de una escritura ya realizada. */
+    private void cargarListado() {
+        Hotel hotel = comboHotel.getValue();
+        if (hotel == null) {
+            limpiarFormulario();
+            habitaciones.clear();
+            tablaHabitaciones.setPlaceholder(new Label("Selecciona un hotel para ver sus habitaciones."));
+            mostrarEstado("Selecciona un hotel para ver sus habitaciones.", false);
+            return;
+        }
+        List<Habitacion> lista;
+        String descripcion;
+        String filtro = comboFiltro.getValue() == null ? FILTRO_TODAS : comboFiltro.getValue();
+        if (entradaConsultada != null) {
+            lista = controladorHabitaciones.listarHabitacionesLibres(hotel, entradaConsultada, salidaConsultada);
+            // La disponibilidad la resuelve el negocio; aquí solo se filtra el subtipo mostrado.
+            lista = lista.stream().filter(h -> switch (filtro) {
+                case FILTRO_SIMPLES -> h instanceof Simple;
+                case FILTRO_DOBLES -> h instanceof Doble;
+                case FILTRO_SUITES -> h instanceof Suite;
+                default -> true;
+            }).toList();
+            descripcion = "libres del " + entradaConsultada.format(FORMATO_FECHA)
+                    + " al " + salidaConsultada.format(FORMATO_FECHA)
+                    + (FILTRO_TODAS.equals(filtro) ? "" : " (" + filtro.toLowerCase() + ")");
+        } else {
+            lista = switch (filtro) {
+                case FILTRO_SIMPLES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 1);
+                case FILTRO_DOBLES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 2);
+                case FILTRO_SUITES -> controladorHabitaciones.listarHabitacionesPorTipo(hotel, 3);
+                case FILTRO_DISPONIBLES -> controladorHabitaciones.listarHabitacionesDisponibles(hotel);
+                default -> controladorHabitaciones.listarHabitaciones(hotel);
+            };
+            descripcion = FILTRO_TODAS.equals(filtro) ? "en total" : "(" + filtro.toLowerCase() + ")";
+        }
+        mostrarResultados(lista, hotel, descripcion);
+    }
+
     private void mostrarResultados(List<Habitacion> lista, Hotel hotel, String descripcion) {
-        Integer numeroSeleccionado = habitacionSeleccionada == null ? null : habitacionSeleccionada.getNumHabitacion();
+        Integer idSeleccionado = habitacionSeleccionada == null ? null : habitacionSeleccionada.getIdHabitacion();
+        limpiarFormulario();
         habitaciones.setAll(lista);
+        tablaHabitaciones.setPlaceholder(new Label(entradaConsultada == null
+                ? "No hay habitaciones que cumplan los filtros."
+                : "No hay habitaciones libres por fechas que cumplan los filtros."));
         mostrarEstado(hotel.getNombre() + ": " + lista.size()
                 + (lista.size() == 1 ? " habitación " : " habitaciones ") + descripcion + ".", false);
         // Si había una habitación seleccionada y sigue en la lista, se vuelve a seleccionar
-        if (numeroSeleccionado != null) {
-            seleccionarPorNumero(numeroSeleccionado);
+        if (idSeleccionado != null) {
+            seleccionarPorId(idSeleccionado);
         }
     }
 
@@ -325,12 +351,8 @@ public class HabitacionViewController implements VistaControlable {
         }
         entradaConsultada = entrada;
         salidaConsultada = salida;
-        limpiarFormulario();
         recargarTabla();
-        if (habitaciones.isEmpty()) {
-            AlertUtils.mostrarAdvertencia("Sin disponibilidad",
-                    "No hay habitaciones libres en ese hotel para las fechas indicadas.");
-        }
+        // El estado de la consulta comunica también los resultados vacíos; un error no es falta de plazas.
     }
 
     @FXML
@@ -344,26 +366,48 @@ public class HabitacionViewController implements VistaControlable {
         recargarTabla();
     }
 
-    /** Lee la fecha del DatePicker, también si el usuario la ha escrito a mano. */
+    private void configurarFecha(DatePicker selector) {
+        selector.setConverter(new StringConverter<>() {
+            @Override public String toString(LocalDate fecha) {
+                return fecha == null ? "" : fecha.format(FORMATO_FECHA);
+            }
+            @Override public LocalDate fromString(String texto) {
+                // Como en reservas, una entrada inválida no conserva una fecha anterior válida.
+                return interpretarFecha(texto);
+            }
+        });
+    }
+
+    private static LocalDate interpretarFecha(String texto) {
+        if (texto == null || texto.isBlank()) return null;
+        for (DateTimeFormatter formato : List.of(FORMATO_FECHA, FECHA_MANUAL)) {
+            try {
+                return LocalDate.parse(texto.trim(), formato);
+            } catch (DateTimeParseException e) {
+                // Ambos formatos son estrictos: nunca se ajustan días inexistentes.
+            }
+        }
+        return null;
+    }
+
+    /** Lee el editor incluso si se ha borrado una fecha seleccionada anteriormente. */
     private LocalDate leerFecha(DatePicker selector, String nombreCampo) {
         String escrito = selector.getEditor().getText() == null ? "" : selector.getEditor().getText().trim();
-        if (escrito.isEmpty() && selector.getValue() == null) {
+        if (escrito.isEmpty()) {
+            selector.setValue(null);
             notificarError("Fecha obligatoria", nombreCampo + " es obligatoria.");
             selector.requestFocus();
             return null;
         }
-        if (escrito.isEmpty()) {
-            return selector.getValue();
-        }
-        try {
-            LocalDate fecha = Validador.parsearFecha(escrito, nombreCampo);
+        LocalDate fecha = interpretarFecha(escrito);
+        if (fecha != null) {
             selector.setValue(fecha);
+            selector.getEditor().setText(fecha.format(FORMATO_FECHA));
             return fecha;
-        } catch (ValidacionException e) {
-            notificarError("Fecha no válida", e.getMessage());
-            selector.requestFocus();
-            return null;
         }
+        notificarError("Fecha no válida", nombreCampo + " no es válida. Usa aaaa-mm-dd o dd/mm/aaaa.");
+        selector.requestFocus();
+        return null;
     }
 
     // ********************************************* Detalles *********************************************
@@ -379,7 +423,7 @@ public class HabitacionViewController implements VistaControlable {
                 .append("Capacidad: ").append(habitacion.getCapacidad())
                 .append(habitacion.getCapacidad() == 1 ? " persona" : " personas").append('\n')
                 .append("Precio por noche: ").append(formatearImporte(habitacion.getPrecioNoche())).append('\n')
-                .append("Estado: ").append(habitacion.isDisponible() ? "Disponible" : "No disponible").append('\n');
+                .append("Estado: ").append(habitacion.isDisponible() ? "Operativa" : "Fuera de servicio").append('\n');
 
         if (habitacion instanceof Simple simple) {
             texto.append("Medida de la cama: ").append(simple.getMedidaCama()).append('\n')
@@ -414,7 +458,7 @@ public class HabitacionViewController implements VistaControlable {
         if (habitacionSeleccionada != null) {
             AlertUtils.mostrarAdvertencia("Alta de habitación",
                     "El formulario tiene una habitación existente. Pulsa Limpiar para crear una nueva, "
-                            + "o Guardar cambios para modificarla.");
+                            + "o Modificar para guardar los cambios.");
             return;
         }
         DatosComunes datos = leerDatosComunes(true);
@@ -443,7 +487,7 @@ public class HabitacionViewController implements VistaControlable {
                             checkSupletoria.isSelected(), suplemento.doubleValue(), checkBalcon.isSelected());
                 }
                 case TIPO_SUITE -> {
-                    Integer ambientes = leerEntero(campoAmbientes, "El número de ambientes", 1, AMBIENTES_MAXIMOS);
+                    Integer ambientes = leerEntero(campoAmbientes, "El número de ambientes");
                     if (ambientes == null) return;
                     String otros = leerTexto(campoOtrosServicios, "Otros servicios", MAX_OTROS_SERVICIOS, false);
                     if (otros == null) return;
@@ -456,14 +500,12 @@ public class HabitacionViewController implements VistaControlable {
                     return;
                 }
             }
-            notificarExito("Habitación creada", "La habitación " + datos.numero()
-                    + " se ha creado en el hotel " + hotel.getNombre() + ".");
-            limpiarFormulario();
-            recargarTabla();
-            seleccionarPorNumero(datos.numero());
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("La habitación " + datos.numero() + " se ha creado en el hotel "
+                + hotel.getNombre() + ".", null, datos.numero());
     }
 
     @FXML
@@ -480,15 +522,15 @@ public class HabitacionViewController implements VistaControlable {
             return;
         }
         int numero = habitacionSeleccionada.getNumHabitacion();
+        int id = habitacionSeleccionada.getIdHabitacion();
         try {
             controladorHabitaciones.editarHabitacion(comboHotel.getValue(), numero,
                     datos.capacidad(), datos.precio().doubleValue(), datos.disponible());
-            notificarExito("Habitación modificada", "Los datos de la habitación " + numero + " se han actualizado.");
-            recargarTabla();
-            seleccionarPorNumero(numero);
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("Los datos de la habitación " + numero + " se han actualizado.", id, null);
     }
 
     @FXML
@@ -511,12 +553,33 @@ public class HabitacionViewController implements VistaControlable {
         }
         try {
             controladorHabitaciones.eliminarHabitacion(comboHotel.getValue(), numero);
-            notificarExito("Habitación eliminada", "La habitación " + numero + " se ha eliminado correctamente.");
-            limpiarFormulario();
-            recargarTabla();
         } catch (RuntimeException e) {
             notificarFallo(e);
+            return;
         }
+        finalizarOperacion("La habitación " + numero + " se ha eliminado correctamente.", null, null);
+    }
+
+    private void finalizarOperacion(String mensaje, Integer id, Integer numeroCreado) {
+        limpiarFormulario();
+        try {
+            cargarListado();
+            if (id != null) seleccionarPorId(id);
+            if (numeroCreado != null) {
+                // El alta no devuelve ID. Se localiza únicamente en el listado del hotel actual.
+                habitaciones.stream().filter(h -> h.getNumHabitacion() == numeroCreado).findFirst()
+                        .ifPresent(h -> seleccionarPorId(h.getIdHabitacion()));
+            }
+        } catch (RuntimeException e) {
+            limpiarFormulario();
+            habitaciones.clear();
+            tablaHabitaciones.setPlaceholder(new Label("Operación realizada; listado pendiente de actualizar."));
+            notificarError("Operación realizada; listado sin actualizar", mensaje
+                    + " No se pudo actualizar el listado. Pulsa Actualizar listado. "
+                    + (e.getMessage() == null ? "Error inesperado." : e.getMessage()));
+            return;
+        }
+        notificarExito("Operación realizada", mensaje + " Listado actualizado.");
     }
 
     @FXML
@@ -614,7 +677,7 @@ public class HabitacionViewController implements VistaControlable {
         int numero = 0;
         String tipo = comboTipo.getValue();
         if (alta) {
-            Integer leido = leerEntero(campoNumero, "El número de habitación", 1, NUMERO_MAXIMO);
+            Integer leido = leerEntero(campoNumero, "El número de habitación");
             if (leido == null) return null;
             numero = leido;
             if (tipo == null) {
@@ -623,7 +686,7 @@ public class HabitacionViewController implements VistaControlable {
                 return null;
             }
         }
-        Integer capacidad = leerEntero(campoCapacidad, "La capacidad", 1, CAPACIDAD_MAXIMA);
+        Integer capacidad = leerEntero(campoCapacidad, "La capacidad");
         if (capacidad == null) return null;
 
         BigDecimal precio = leerImporte(campoPrecio, "El precio por noche", true);
@@ -632,15 +695,15 @@ public class HabitacionViewController implements VistaControlable {
         return new DatosComunes(numero, tipo, capacidad, precio, checkDisponible.isSelected());
     }
 
-    /** Entero obligatorio entre un mínimo y un máximo. */
-    private Integer leerEntero(TextField campo, String nombreCampo, int minimo, int maximo) {
+    /** Entero positivo dentro del rango de int utilizado por el negocio y MySQL. */
+    private Integer leerEntero(TextField campo, String nombreCampo) {
         String texto = texto(campo);
         if (texto.isEmpty()) {
             return rechazar(campo, "Datos incompletos", nombreCampo + " es obligatorio.");
         }
         try {
             int valor = Validador.parsearEntero(texto, nombreCampo);
-            return Validador.validarRango(valor, minimo, maximo, nombreCampo);
+            return Validador.validarPositivo(valor, nombreCampo);
         } catch (ValidacionException e) {
             return rechazar(campo, "Dato no válido", e.getMessage());
         }
@@ -709,9 +772,9 @@ public class HabitacionViewController implements VistaControlable {
         return false;
     }
 
-    private void seleccionarPorNumero(int numero) {
+    private void seleccionarPorId(int id) {
         for (Habitacion habitacion : habitaciones) {
-            if (habitacion.getNumHabitacion() == numero) {
+            if (habitacion.getIdHabitacion() == id) {
                 tablaHabitaciones.getSelectionModel().select(habitacion);
                 tablaHabitaciones.scrollTo(habitacion);
                 return;
